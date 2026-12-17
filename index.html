@@ -248,6 +248,7 @@ const T={
  ext:mk(16,32,(x,w,h)=>{rect(x,'#c42020',4,8,8,24);rect(x,'#e04040',5,8,2,24);rect(x,'#222',5,3,6,5);rect(x,'#222',10,4,4,2);rect(x,'#f0e0c0',5,14,6,5)}),
  bag:mk(32,32,(x,w,h)=>{rect(x,'#22345a',5,9,22,21);rect(x,'#2f4778',5,9,22,6);x.strokeStyle='#22345a';x.lineWidth=3;x.beginPath();x.arc(16,9,6,Math.PI,0);x.stroke();rect(x,'#d9b23a',13,18,6,2)},()=>.25),
  phone:mk(32,32,(x,w,h)=>{rect(x,'#111',10,6,12,24);rect(x,'#6fb4ff',11,8,10,20)},(r,g,b)=>b>200?1:0),
+ crossI:mk(32,32,(x,w,h)=>{rect(x,'#e8c27a',14,3,5,27);rect(x,'#e8c27a',7,9,19,5);rect(x,'#a8742e',17,3,2,27);rect(x,'#a8742e',7,12,19,2)},()=>.55),
  battery:mk(32,32,(x,w,h)=>{rect(x,'#1b1b1b',9,10,14,20);rect(x,'#c9a227',9,10,14,6);rect(x,'#d8d8d8',13,7,6,3);rect(x,'#2b2b2b',9,16,14,1);x.fillStyle='#c9a227';x.font='bold 7px sans-serif';x.textAlign='center';x.fillText('AA',16,26)},()=>.3),
  boardW:['나가지마','뒤에 있어','같이 놀자','한 명 더'].map(m=>mk(128,64,(x,w,h)=>{T0.board(x,w,h);x.save();x.translate(64,29);x.rotate(-.06);x.fillStyle='rgba(170,10,10,.92)';x.font='bold 11px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(m,0,0);
   x.fillStyle='rgba(150,0,0,.8)';for(let i=0;i<7;i++){const dx=-22+i*7+Math.random()*3;x.fillRect(dx,5,1,3+Math.random()*7)}x.restore()})),
@@ -351,8 +352,10 @@ function newGame(){
  const s0=ROOMS[start];
  // 여분 건전지 3개: 아무 교실 책상 위
  const bats=[];for(const ri of order.slice(3).sort(()=>Math.random()-.5).slice(0,3)){const d=DESKS[ri][Math.random()*DESKS[ri].length|0];bats.push({x:d.x-.2,y:d.y,t:T.battery,w:.26,h:.26,lift:.74,bias:.06,got:false,bat:true})}
+ // 십자가 (어려움에서만 보이고 주울 수 있음): 아이템 교실도 시작 교실도 아닌 교실 책상 위
+ const cri=order[6+(Math.random()*(order.length-6)|0)],cd=DESKS[cri][Math.random()*DESKS[cri].length|0],cross={x:cd.x+.2,y:cd.y,t:T.crossI,w:.24,h:.32,lift:.74,bias:.06,got:false};
  for(const d of DOORS){d.o=0;d.tg=0;d.idle=0}
- S={px:s0+1.95,py:11.3,pz:0,autoP:0,zoom:1,pa:0,pitch:0,items,bats,stare:0,app:null,ghost:{x:s0<45?92:7,y:4.25,t:GF[0],frame:0,ft:0,pause:0,fz:0,w:.95,h:1.9,path:[],state:'wander',lost:0,rp:0,ghost:true},
+ S={cross,hasCross:false,px:s0+1.95,py:11.3,pz:0,autoP:0,zoom:1,pa:0,pitch:0,items,bats,stare:0,app:null,ghost:{x:s0<45?92:7,y:4.25,t:GF[0],frame:0,ft:0,pause:0,fz:0,w:.95,h:1.9,path:[],state:'wander',lost:0,rp:0,ghost:true},
   t:0,stam:1,flash:true,bat:1,crossT:0,crossCd:0,paT:50+Math.random()*30,paOn:0,ring:-1,ringN:0,crouch:false,cr:0,hidden:false,flick:0,got:0,run:false,mov:false,stepT:0,beatT:0,ev:10+Math.random()*8,far:0,over:false,running:false,msg:'',msgT:0,shake:0,gd:99};
  for(let k=0;k<3;k++)$('#i'+k).className='chip no';
 }
@@ -361,6 +364,7 @@ function toggleFlash(){if(!S||!S.running)return;if(!S.flash&&S.bat<.05){say('배
 // 십자가 (어려움 전용): 꺼내 든 10초 동안 귀신이 나를 못 보고 그 자리에 멈춤. 다 쓰면 30초 쿨타임
 const CROSS_T=10,CROSS_CD=30;
 function useCross(){if(!S||!S.running||!(DIFF[S.dk]||{}).cross)return;
+ if(!S.hasCross){say('십자가가 없다. 교실 어딘가에 있을 것 같다',1.8);return}
  if(S.crossT>0)return;if(S.crossCd>0){say('십자가를 다시 들려면 '+Math.ceil(S.crossCd)+'초 기다려야 한다',1.5);return}
  const g=S.ghost;S.crossT=CROSS_T;g.state='wander';g.path=[];g.lost=0;g.rush=0;g.pause=0;
  $('#crossV').className='on';$('#tCx').classList.add('on');sfx.holy();say('십자가를 들었다 · 10초 동안 귀신이 움직이지 못한다',2.5)}
@@ -404,6 +408,7 @@ function update(dt){
  // 손전등 배터리: 켜 두면 100초에 다 닳음 (저절로 회복 없음, 건전지로만 채움). 25% 아래면 깜빡임
  if(s.flash){s.bat=Math.max(0,s.bat-dt/df.bat);if(s.bat<.25&&Math.random()<dt*(2-s.bat*6))s.flick=Math.max(s.flick,.12+Math.random()*.3);if(s.bat<=0){s.flash=false;sfx.buzz();say('손전등 배터리가 다 됐다... 교실 책상에 건전지가 있을지도',3)}}
  for(const it of s.items)if(!it.got&&Math.hypot(it.x-s.px,it.y-s.py)<1){it.got=true;s.got++;sfx.pick();$('#i'+it.k).className='chip got';say(ITEMS[it.k][1]+' 챙김 ('+s.got+'/3)'+(s.got===3?' · 이제 계단으로!':it.k===1?' · 무음 모드가 아니다...':s.got===1?' · 칠판에 뭔가 써 있다':''));if(it.k===1)s.ring=(25+Math.random()*15)*df.ring}
+ if(df.cross&&!s.cross.got&&Math.hypot(s.cross.x-s.px,s.cross.y-s.py)<1){s.cross.got=true;s.hasCross=true;sfx.pick();sfx.holy();$('#tCx').hidden=false;say('십자가 챙김 · E를 누르면 10초 동안 귀신이 멈춘다',3.5)}
  for(const b of s.bats)if(!b.got&&Math.hypot(b.x-s.px,b.y-s.py)<1){b.got=true;s.bat=Math.min(1,s.bat+.35);sfx.pick();say('건전지 챙김 · 손전등 +35%')}
  const pcode=at(Math.floor(s.px*G),Math.floor(s.py*G));s.pz+=(hAt(s.px,s.py)-s.pz)*Math.min(1,dt*10);
  // 계단 앞에서는 시선이 자연스럽게 아래(내려가는 계단) · 위(올라가는 계단)로
@@ -480,7 +485,7 @@ function render(){
  const bob=s.mov?(s.run?Math.sin(s.t*14)*3:Math.sin(s.t*9)*1.2):0,hor=RH/2+s.pitch+s.autoP+bob;
  lights=HALLS.map(([a,b])=>[(a+b)/2,3.4,.22,.5,.25,1,.55]);for(const[hx2,hy2]of[[3.35,2.6],[95.65,2.6],[42.6,3.45],[55.4,3.45]])lights.push([hx2,hy2,.25,.6,1,.2,.15]);
  lights.push([3.7,4.75,.25,.3,.85,.95,1],[95.3,4.75,.25,.3,.85,.95,1]);
- for(const it of s.items)if(!it.got)lights.push([it.x,it.y,.5,1.5,1,.85,.5]);for(const b of s.bats)if(!b.got)lights.push([b.x,b.y,.3,2,1,.9,.4]);
+ for(const it of s.items)if(!it.got)lights.push([it.x,it.y,.5,1.5,1,.85,.5]);for(const b of s.bats)if(!b.got)lights.push([b.x,b.y,.3,2,1,.9,.4]);if((DIFF[s.dk]||{}).cross&&!s.cross.got)lights.push([s.cross.x,s.cross.y,.45,1.8,1,.85,.55]);
  lights.push([s.ghost.x,s.ghost.y,.12,1.2,.5,.6,.9]);
  lights=lights.filter(L=>Math.hypot(L[0]-px,L[1]-py)<22);
  const segs=[];for(const d of DOORS)if(Math.abs(d.cx-px)<30)segs.push([...doorSeg(d)]);
@@ -535,7 +540,7 @@ function render(){
  }
  // 스프라이트
  const g=s.ghost;g.t=GF[g.frame];
- const inv=1/(pX*dY-dX*pY),vis=[],all=[...SPR,...s.items.filter(i=>!i.got),...s.bats.filter(b=>!b.got),g];if(s.app)all.push(s.app);
+ const inv=1/(pX*dY-dX*pY),vis=[],all=[...SPR,...s.items.filter(i=>!i.got),...s.bats.filter(b=>!b.got),g];if((DIFF[s.dk]||{}).cross&&!s.cross.got)all.push(s.cross);if(s.app)all.push(s.app);
  for(const sp of all){const ex=sp.x-px,ey=sp.y-py;if(ex*ex+ey*ey>484)continue;const ty=inv*(-pY*ex+pX*ey);if(ty<.12)continue;vis.push([ty-(sp.bias||0),inv*(dY*ex-dX*ey),ty,sp])}
  vis.sort((a,b)=>b[0]-a[0]);let stare=0;
  for(const[,tx,ty,sp]of vis){const T2=sp.t,ppm=K/ty,scx=RW/2*(1+tx/ty),sw=sp.w*ppm,sh=sp.h*ppm,lift=(sp.lift||0)+(sp.fz||0)+(sp.ghost?Math.sin(s.t*1.7)*.03:0),bot=hor+(eye-lift)*ppm,top=bot-sh;
@@ -557,7 +562,7 @@ function render(){
  fctx.fillStyle='rgba(255,255,255,.5)';fctx.fillRect(W/2-1.5,H/2-1.5,3,3);
  if(tinG)tinG.gain.value=st*.035;
  $('#stage').style.transform=s.shake?`translate(${(Math.random()-.5)*10}px,${(Math.random()-.5)*8}px)`:'';
- $('#tm').textContent=fmt(s.t);$('#st').style.width=(s.stam*100)+'%';const fe=$('#fl');fe.textContent=(s.flash?'손전등 켬 ':'손전등 끔 ')+Math.ceil(s.bat*100)+'%';fe.style.color=s.bat<.25?'#ff8a8a':'';const cx=$('#cx');if(!cx.hidden)cx.textContent=s.crossT>0?'십자가 '+Math.ceil(s.crossT):s.crossCd>0?'십자가 '+Math.ceil(s.crossCd)+'초':'십자가 준비 (E)';cx.className='chip'+(s.crossT>0?' holy':s.crossCd>0?' no':'');const he=$('#hd');he.textContent=s.hidden?'숨는 중':s.crouch?'웅크림':'서 있음';he.className='chip'+(s.hidden?' got':s.crouch?'':' no');
+ $('#tm').textContent=fmt(s.t);$('#st').style.width=(s.stam*100)+'%';const fe=$('#fl');fe.textContent=(s.flash?'손전등 켬 ':'손전등 끔 ')+Math.ceil(s.bat*100)+'%';fe.style.color=s.bat<.25?'#ff8a8a':'';const cx=$('#cx');if(!cx.hidden)cx.textContent=!s.hasCross?'십자가 없음':s.crossT>0?'십자가 '+Math.ceil(s.crossT):s.crossCd>0?'십자가 '+Math.ceil(s.crossCd)+'초':'십자가 준비 (E)';cx.className='chip'+(!s.hasCross||s.crossCd>0?' no':s.crossT>0?' holy':'');const he=$('#hd');he.textContent=s.hidden?'숨는 중':s.crouch?'웅크림':'서 있음';he.className='chip'+(s.hidden?' got':s.crouch?'':' no');
  $('#msg').textContent=s.msgT?s.msg:'';
 }
 function sizeFx(){const r=fx.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);fx.width=Math.round(r.width*d);fx.height=Math.round(r.height*d)}
@@ -605,7 +610,7 @@ const RK='gd3-rank';
 // 난이도: sp 귀신 속도, see 귀신 시야, hear 귀신 청각, bat 손전등 배터리(초), give 쫓다가 포기하는 시간(초), ring 폰 울리는 간격 배수
 const DIFF={easy:{name:'쉬움',desc:'귀신이 느리고 눈이 나쁨 · 배터리 150초 · 폰이 덜 울림',sp:.8,see:.7,hear:.7,bat:150,give:6,ring:1.4},
  normal:{name:'보통',desc:'기본 · 배터리 100초',sp:1,see:1,hear:1,bat:100,give:10,ring:1},
- hard:{name:'어려움',desc:'귀신이 빠르고 멀리 봄 · 배터리 70초 · 폰이 자주 울림 · 십자가 1개 (E)',cross:true,sp:1.15,see:1.3,hear:1.3,bat:70,give:14,ring:.7}};
+ hard:{name:'어려움',desc:'귀신이 빠르고 멀리 봄 · 배터리 70초 · 폰이 자주 울림 · 교실 어딘가에 십자가 1개',cross:true,sp:1.15,see:1.3,hear:1.3,bat:70,give:14,ring:.7}};
 const DKS=['easy','normal','hard'];
 let diff=LS.get('gd3-diff');if(!DIFF[diff])diff='normal';
 // 모든 기기 공통 순위: Firebase Realtime Database 주소를 넣으면 켜짐 (비워 두면 이 기기 기록만)
@@ -643,7 +648,7 @@ function opts(){return`<div class="row"><button id="oCh" class="${chicken?'on':'
 function bindOpts(){$('#oCh').onclick=()=>{chicken=!chicken;LS.set('gd3-chicken',chicken?'1':'0');$('#oCh').className=chicken?'on':'';$('#oCh').setAttribute('aria-pressed',chicken);$('#oCh').textContent=chicken?'갑툭튀 없음':'갑툭튀 있음'};
  $('#oVol').oninput=e=>{vol=+e.target.value;LS.set('gd3-vol',vol);if(master)master.gain.value=vol}}
 function title(){ov(`<div class="card"><h2><s>화이트</s> 북일고 데이</h2><p>교실 어딘가 책상 위에 두고 온 <b style="color:var(--ink)">가방, 폰, 이어폰</b>을 챙겨서 왼쪽·가운데·오른쪽 중 아무 계단으로 내려가라. 복도에 뭔가 있다.</p>
- <div class="keys"><b>이동</b><span>WASD · 방향키</span><b>둘러보기</b><span>마우스 (화면 클릭) · ←→</span><b>달리기</b><span>Shift (발소리 남)</span><b>손전등</b><span>F (배터리 닳음 · 건전지로 충전)</span><b>숨기</b><span>C 웅크리기 · 책상 옆에서</span><b>문</b><span>다가가면 열림</span><b>십자가</b><span>E · 어려움에서만 (10초 멈춤, 쿨타임 30초)</span></div>
+ <div class="keys"><b>이동</b><span>WASD · 방향키</span><b>둘러보기</b><span>마우스 (화면 클릭) · ←→</span><b>달리기</b><span>Shift (발소리 남)</span><b>손전등</b><span>F (배터리 닳음 · 건전지로 충전)</span><b>숨기</b><span>C 웅크리기 · 책상 옆에서</span><b>문</b><span>다가가면 열림</span><b>십자가</b><span>E · 어려움에서 교실의 십자가를 주우면 (10초 멈춤, 쿨타임 30초)</span></div>
  <div class="row"><input type="text" id="oPN" maxlength="10" placeholder="이름 또는 학번 (탈출하면 순위에 올라감)" value="${esc(pname)}" style="flex:1"></div>${opts()}<div id="rk">${rankHtml()}</div><div class="row"><button class="go" id="oGo">시작</button><div class="seg" id="oDf" role="group" aria-label="난이도">${DKS.map(k=>`<button type="button" data-k="${k}" class="${k===diff?'on':''}" aria-pressed="${k===diff}">${DIFF[k].name}</button>`).join('')}</div></div><p class="small" id="oDd">${DIFF[diff].desc}</p><p class="small">헤드폰을 쓰면 훨씬 무서워요. 점프스케어가 있어요.</p></div>`);bindOpts();$('#oGo').onclick=start;
  document.querySelectorAll('#oDf button').forEach(b=>b.onclick=()=>{diff=b.dataset.k;LS.set('gd3-diff',diff);bv=diff;
   document.querySelectorAll('#oDf button').forEach(c=>{const on=c===b;c.className=on?'on':'';c.setAttribute('aria-pressed',on)});$('#oDd').textContent=DIFF[diff].desc;$('#rk').innerHTML=rankHtml();renderBoard()});
@@ -651,7 +656,7 @@ function title(){ov(`<div class="card"><h2><s>화이트</s> 북일고 데이</h2
 let pname='';
 function saveRank(nm,t,k=diff){mine={n:nm,t,k};const a=localRank(k);a.push({n:nm,t});a.sort((x,y)=>x.t-y.t);LS.set(RKK(k),JSON.stringify(a.slice(0,10)));
  const nr=netRank[k];if(nr){nr.push({n:nm,t});nr.sort((x,y)=>x.t-y.t);netRank[k]=nr.slice(0,10)}pushRank(nm,t,k);bv=k;return hiOf(mine)}
-function start(){const pn=$('#oPN');if(pn)pname=pn.value.trim().slice(0,10);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();audioInit();if(A&&A.state==='suspended')A.resume();newGame();S.dk=diff;bv=diff;renderBoard();$('#dfc').textContent=DIFF[diff].name;{const c=!!DIFF[diff].cross;$('#cx').hidden=!c;$('#tCx').hidden=!c;$('#tCx').classList.remove('on');$('#crossV').className=''}$('#tCr').classList.remove('on');S.running=true;hideOv();if(hum)hum.gain.value=.03;lock();say('책상 위 가방, 폰, 이어폰을 찾아라',3)}
+function start(){const pn=$('#oPN');if(pn)pname=pn.value.trim().slice(0,10);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();audioInit();if(A&&A.state==='suspended')A.resume();newGame();S.dk=diff;bv=diff;renderBoard();$('#dfc').textContent=DIFF[diff].name;{const c=!!DIFF[diff].cross;$('#cx').hidden=!c;$('#tCx').hidden=true;$('#tCx').classList.remove('on');$('#crossV').className=''}$('#tCr').classList.remove('on');S.running=true;hideOv();if(hum)hum.gain.value=.03;lock();say('책상 위 가방, 폰, 이어폰을 찾아라',3)}
 function lock(){if(matchMedia('(pointer:coarse)').matches)return;try{const r=cv.requestPointerLock&&cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function pause(){if(!S||!S.running)return;S.running=false;hush();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;
  ov(`<div class="card"><h2>일시정지</h2>${opts()}<div class="row"><button class="go" id="oRes">계속하기</button><button id="oQuit">처음으로</button></div></div>`);bindOpts();
