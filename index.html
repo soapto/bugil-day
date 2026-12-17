@@ -57,10 +57,19 @@ header p{margin:0 0 6px;color:var(--mut);max-width:54ch;font-size:15px}
 .small{font-size:13px;color:var(--mut)}
 label.vol{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
 input[type=range]{accent-color:var(--red)}
+.touch button[hidden]{display:none}
+.chip.holy{color:#ffd88a}
+#crossV{position:absolute;left:72%;bottom:0;width:min(17%,150px);aspect-ratio:3/4;transform:translate(-50%,105%) rotate(-4deg);transition:transform .35s ease-out;pointer-events:none;z-index:1;filter:drop-shadow(0 0 22px rgba(255,214,140,.75))}
+#crossV:before,#crossV:after{content:'';position:absolute;background:linear-gradient(90deg,#8a5a24,#e8c27a 45%,#b07a35);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+#crossV:before{left:39%;width:22%;top:0;height:100%}
+#crossV:after{top:18%;height:16%;left:6%;width:88%}
+#crossV.on{transform:translate(-50%,8%) rotate(-4deg)}
+#crossV.end{animation:crossBlink .25s steps(2) infinite}
+@keyframes crossBlink{50%{opacity:.35}}
 .touch{position:absolute;right:12px;bottom:12px;display:none;gap:10px;z-index:2}
 .touch button{width:72px;height:72px;border-radius:50%;background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.3);font-weight:700;font-size:14px;padding:0}
 .touch button.on{background:var(--ink);color:#111}
-@media (pointer:coarse){.touch{display:flex}}
+@media (pointer:coarse){.touch{display:flex}#crossV{left:12%}.touch:has(#tCx:not([hidden])){gap:6px}.touch:has(#tCx:not([hidden])) button{width:60px;height:60px;font-size:13px}}
 .notes{display:flex;flex-wrap:wrap;gap:28px 40px;align-items:flex-start;margin:34px 0 56px}
 .note{flex:1 1 420px;max-width:640px;background:var(--paper);color:var(--pen);padding:22px 26px 26px 52px;font:24px/34px 'Nanum Pen Script',cursive;transform:rotate(-.8deg);box-shadow:0 18px 30px -18px #000;
  background-image:linear-gradient(90deg,transparent 38px,rgba(192,34,30,.45) 38px,rgba(192,34,30,.45) 40px,transparent 40px),repeating-linear-gradient(transparent 0 33px,rgba(29,42,82,.18) 33px 34px);background-position:0 0,0 22px;position:relative}
@@ -101,10 +110,10 @@ input[type=range]{accent-color:var(--red)}
 <main class="wrap">
  <div class="stage" id="stage">
   <canvas id="cv"></canvas><canvas id="fx"></canvas>
-  <div class="hud"><span class="chip no" id="i0">가방</span><span class="chip no" id="i1">폰</span><span class="chip no" id="i2">이어폰</span><span class="chip" id="dfc">보통</span><span class="chip" id="tm">0:00.0</span><span class="chip" id="fl">손전등 켬</span><span class="chip no" id="hd">서 있음</span><div class="bar" title="체력"><b id="st"></b></div></div>
+  <div class="hud"><span class="chip no" id="i0">가방</span><span class="chip no" id="i1">폰</span><span class="chip no" id="i2">이어폰</span><span class="chip" id="dfc">보통</span><span class="chip" id="tm">0:00.0</span><span class="chip" id="cx" hidden></span><span class="chip" id="fl">손전등 켬</span><span class="chip no" id="hd">서 있음</span><div class="bar" title="체력"><b id="st"></b></div></div>
   <div id="msg"></div>
   <button id="fs">전체 화면</button>
-  <div class="touch"><button id="tCr">숨기</button><button id="tFl">손전등</button><button id="tRun">달리기</button></div>
+  <div class="touch"><button id="tCr">숨기</button><button id="tFl">손전등</button><button id="tRun">달리기</button><button id="tCx" hidden>십자가</button></div><div id="crossV" aria-hidden="true"></div>
   <div class="ov show" id="ov"></div>
  </div>
  <div class="notes">
@@ -302,6 +311,7 @@ function nz(t,dur,freq,type,gain,pan){if(!A)return;const s=A.createBufferSource(
 function tone(t,f,dur,gain,type){if(!A)return;const o=A.createOscillator(),g=A.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
 const sfx={
  step(run){if(A)nz(A.currentTime,.09,run?650:450,'lowpass',run?.18:.08)},
+ holy(){if(!A)return;const t=A.currentTime;[523,659,784,1047].forEach((f,i)=>tone(t+i*.06,f,1.6,.07,'sine'));tone(t,262,2,.05,'triangle')},
  chime(){if(!A)return;const t=A.currentTime;[784,659,523,392].forEach((f,i)=>{tone(t+i*.38,f,.9,.12,'triangle');tone(t+i*.38,f*2,.5,.03)});nz(t,4.5,1800,'bandpass',.025)},
  vib(){if(!A)return;const t=A.currentTime;for(let i=0;i<3;i++){tone(t+i*.42,160,.3,.35,'square');tone(t+i*.42,1320,.12,.05,'triangle')}},
  beat(){if(!A)return;const t=A.currentTime;tone(t,55,.16,.7);tone(t+.2,50,.18,.5)},
@@ -343,11 +353,17 @@ function newGame(){
  const bats=[];for(const ri of order.slice(3).sort(()=>Math.random()-.5).slice(0,3)){const d=DESKS[ri][Math.random()*DESKS[ri].length|0];bats.push({x:d.x-.2,y:d.y,t:T.battery,w:.26,h:.26,lift:.74,bias:.06,got:false,bat:true})}
  for(const d of DOORS){d.o=0;d.tg=0;d.idle=0}
  S={px:s0+1.95,py:11.3,pz:0,autoP:0,zoom:1,pa:0,pitch:0,items,bats,stare:0,app:null,ghost:{x:s0<45?92:7,y:4.25,t:GF[0],frame:0,ft:0,pause:0,fz:0,w:.95,h:1.9,path:[],state:'wander',lost:0,rp:0,ghost:true},
-  t:0,stam:1,flash:true,bat:1,paT:50+Math.random()*30,paOn:0,ring:-1,ringN:0,crouch:false,cr:0,hidden:false,flick:0,got:0,run:false,mov:false,stepT:0,beatT:0,ev:10+Math.random()*8,far:0,over:false,running:false,msg:'',msgT:0,shake:0,gd:99};
+  t:0,stam:1,flash:true,bat:1,crossT:0,crossCd:0,paT:50+Math.random()*30,paOn:0,ring:-1,ringN:0,crouch:false,cr:0,hidden:false,flick:0,got:0,run:false,mov:false,stepT:0,beatT:0,ev:10+Math.random()*8,far:0,over:false,running:false,msg:'',msgT:0,shake:0,gd:99};
  for(let k=0;k<3;k++)$('#i'+k).className='chip no';
 }
 function say(m,t){S.msg=m;S.msgT=t||2.2}
 function toggleFlash(){if(!S||!S.running)return;if(!S.flash&&S.bat<.05){say('배터리가 없다. 건전지를 찾아라');return}S.flash=!S.flash;sfx.buzz()}
+// 십자가 (어려움 전용): 꺼내 든 10초 동안 귀신이 나를 못 보고 그 자리에 멈춤. 다 쓰면 30초 쿨타임
+const CROSS_T=10,CROSS_CD=30;
+function useCross(){if(!S||!S.running||!(DIFF[S.dk]||{}).cross)return;
+ if(S.crossT>0)return;if(S.crossCd>0){say('십자가를 다시 들려면 '+Math.ceil(S.crossCd)+'초 기다려야 한다',1.5);return}
+ const g=S.ghost;S.crossT=CROSS_T;g.state='wander';g.path=[];g.lost=0;g.rush=0;g.pause=0;
+ $('#crossV').className='on';$('#tCx').classList.add('on');sfx.holy();say('십자가를 들었다 · 10초 동안 귀신이 움직이지 못한다',2.5)}
 function toggleCrouch(){if(!S||!S.running)return;S.crouch=!S.crouch;$('#tCr').classList.toggle('on',S.crouch)}
 // 책상 같은 가구 근처인지, 귀신과 나 사이를 가구가 가리는지
 function nearCover(x,y){for(const b of BOXES){const dx=Math.max(b[0]-x,0,x-b[1]),dy=Math.max(b[2]-y,0,y-b[3]);if(dx*dx+dy*dy<.6)return true}return false}
@@ -374,7 +390,9 @@ function panOf(x,y){const a=Math.atan2(y-S.py,x-S.px)-S.pa;return Math.sin(a)}
 
 /* ---------- 업데이트 ---------- */
 function update(dt){
- const s=S,g=s.ghost,df=DIFF[s.dk]||DIFF.normal;let f=0,r=0,turn=0;
+ const s=S,g=s.ghost,df=DIFF[s.dk]||DIFF.normal;
+ if(s.crossT>0){s.crossT-=dt;$('#crossV').className=s.crossT>2?'on':s.crossT>0?'on end':'';if(s.crossT<=0){s.crossT=0;s.crossCd=CROSS_CD;$('#tCx').classList.remove('on');say('십자가를 내렸다',1.5)}}else if(s.crossCd>0)s.crossCd=Math.max(0,s.crossCd-dt);
+ const holy=s.crossT>0;let f=0,r=0,turn=0;
  if(keys.has('KeyW')||keys.has('ArrowUp'))f++;if(keys.has('KeyS')||keys.has('ArrowDown'))f--;
  if(keys.has('KeyD'))r++;if(keys.has('KeyA'))r--;if(keys.has('ArrowRight'))turn++;if(keys.has('ArrowLeft'))turn--;
  f+=-tj.my;r+=tj.mx;s.pa+=turn*2.4*dt+tj.turn;tj.turn=0;s.pitch=clamp(s.pitch+tj.pitch,-140,110);tj.pitch=0;
@@ -403,7 +421,7 @@ function update(dt){
  const d=Math.hypot(g.x-s.px,g.y-s.py);
  // 숨기: 웅크린 채 가구 옆에 있고, 가구가 귀신 시선을 가리거나(또는 손전등을 끈 채 1.3m 넘게 떨어져 있으면) 안 보임. 바로 앞에서 쫓기는 중이면 소용없음
  s.hidden=s.cr>.7&&nearCover(s.px,s.py)&&(blocked(g.x,g.y,s.px,s.py)||(!s.flash&&d>1.3))&&!(g.state==='chase'&&g.lost<.5&&d<4);
- const see=!s.hidden&&(d<(s.flash&&!s.flick?18:8)*df.see)&&los(g.x,g.y,s.px,s.py),hear=s.paOn>0?false:d<(s.run?10:s.mov&&!s.crouch?1.6:0)*df.hear;
+ const see=!holy&&!s.hidden&&(d<(s.flash&&!s.flick?18:8)*df.see)&&los(g.x,g.y,s.px,s.py),hear=holy||s.paOn>0?false:d<(s.run?10:s.mov&&!s.crouch?1.6:0)*df.hear;
  if(see||hear){if(g.state!=='chase'){g.rp=0;sfx.sting(1);g.pause=0;g.rush=1.6}g.state='chase';g.lx=s.px;g.ly=s.py;g.lost=0}
  g.ft-=dt;if(g.ft<=0){if(g.state==='chase'){g.frame=Math.random()*4|0;g.ft=.05+Math.random()*.1}else{g.frame=Math.random()<.8?(g.frame===0?1:0):Math.random()<.5?2:3;g.ft=.3+Math.random()*1.3}}
  if(g.state!=='chase'){if(g.pause>0)g.pause-=dt;else if(Math.random()<dt*.15){g.pause=1+Math.random()*2.5;g.frame=3;g.ft=g.pause}}
@@ -411,12 +429,12 @@ function update(dt){
  if(g.state==='chase'){if(!(see||hear))g.lost+=dt;if(g.rp<=0){g.rp=.3;g.path=bfs(g.x,g.y,g.lx,g.ly)}if(g.lost>df.give||(!g.path.length&&!see))g.state='wander'}
  if(g.state==='wander'&&!g.path.length){const w=WP[Math.random()*WP.length|0];g.path=bfs(g.x,g.y,w[0],w[1])}
  g.rush=Math.max(0,(g.rush||0)-dt);
- const gs=(g.state==='chase'?(g.rush>0?4.2:Math.sin(s.t*5.3)>-.3?3.4:1.4):(g.pause>0?0:.9))*df.sp;let mv=gs*dt;
+ const gs=holy?0:(g.state==='chase'?(g.rush>0?4.2:Math.sin(s.t*5.3)>-.3?3.4:1.4):(g.pause>0?0:.9))*df.sp;let mv=gs*dt;
  while(mv>0&&g.path.length){const[tx,ty]=g.path[0],cx=Math.floor(tx*G),cy=Math.floor(ty*G);if(at(cx,cy)===C_DOOR&&DOORS[DI[cy*MW+cx]].o<.6)break;
   const ex=tx-g.x,ey=ty-g.y,dd=Math.hypot(ex,ey);if(dd<=mv){g.x=tx;g.y=ty;g.path.shift();mv-=dd}else{g.x+=ex/dd*mv;g.y+=ey/dd*mv;mv=0}}
  if(g.state==='chase'&&see&&d<3){const ex=s.px-g.x,ey=s.py-g.y,dd=Math.hypot(ex,ey)||1;g.x+=ex/dd*gs*dt;g.y+=ey/dd*gs*dt}
- g.fz=hAt(g.x,g.y);if(d<.6&&!s.hidden){caught();return}
- s.far=d>30?s.far+dt:0;if(s.far>15){const c=WP.filter(w=>{const e=Math.hypot(w[0]-s.px,w[1]-s.py);return e>12&&e<22&&!los(w[0],w[1],s.px,s.py)});if(c.length){const w=c[Math.random()*c.length|0];g.x=w[0];g.y=w[1];g.path=[];g.state='wander'}s.far=0}
+ g.fz=hAt(g.x,g.y);if(d<.6&&!s.hidden&&!holy){caught();return}
+ s.far=d>30&&!holy?s.far+dt:0;if(s.far>15){const c=WP.filter(w=>{const e=Math.hypot(w[0]-s.px,w[1]-s.py);return e>12&&e<22&&!los(w[0],w[1],s.px,s.py)});if(c.length){const w=c[Math.random()*c.length|0];g.x=w[0];g.y=w[1];g.path=[];g.state='wander'}s.far=0}
  if(d<12){s.beatT-=dt;if(s.beatT<=0){s.beatT=.3+d*.06;sfx.beat()}}
  if(whG){whG.gain.value=d<9?clamp((9-d)/9,0,1)*.16:0;if(Math.random()<dt*4)whF.frequency.value=700+Math.random()*2200;if(whPan)whPan.pan.value=clamp(panOf(g.x,g.y),-1,1)}
  if(s.app){s.app.life-=dt;const ad=Math.hypot(s.app.x-s.px,s.app.y-s.py);if(s.app.life<=0||(ad<5&&s.app.life<2))s.app=null}
@@ -431,7 +449,7 @@ function update(dt){
  if(s.paOn>0)s.paOn-=dt;
  // 폰: 챙긴 뒤 가끔 울림. 울리면 14m 안의 귀신이 듣고 옴 (숨어 있어도 위치가 들킴)
  if(s.ring>0){s.ring-=dt;if(s.ring<=0){const n=Math.min(s.ringN,PHONE.length-1);s.ringN++;s.ring=(35+Math.random()*25)*df.ring;sfx.vib();try{navigator.vibrate&&navigator.vibrate([300,120,300,120,300])}catch(e){}
-  say('폰 '+PHONE[n],4);if(d<14){if(g.state!=='chase'){g.rp=0;sfx.sting(.7);g.pause=0;g.rush=1.6}g.state='chase';g.lx=s.px;g.ly=s.py;g.lost=0}
+  say('폰 '+PHONE[n],4);if(d<14&&!holy){if(g.state!=='chase'){g.rp=0;sfx.sting(.7);g.pause=0;g.rush=1.6}g.state='chase';g.lx=s.px;g.ly=s.py;g.lost=0}
   if(n===PHONE.length-1){const bx=s.px-Math.cos(s.pa)*2.2,by=s.py-Math.sin(s.pa)*2.2;if(free(bx,by)&&los(bx,by,s.px,s.py))s.app={x:bx,y:by,t:GF[3],w:.95,h:1.9,life:2.5,app:true,fz:hAt(bx,by)}}}}
  if(s.flick)s.flick=Math.max(0,s.flick-dt);if(s.shake)s.shake=Math.max(0,s.shake-dt);if(s.msgT)s.msgT=Math.max(0,s.msgT-dt);
  s.gd=d;s.t+=dt;
@@ -539,7 +557,7 @@ function render(){
  fctx.fillStyle='rgba(255,255,255,.5)';fctx.fillRect(W/2-1.5,H/2-1.5,3,3);
  if(tinG)tinG.gain.value=st*.035;
  $('#stage').style.transform=s.shake?`translate(${(Math.random()-.5)*10}px,${(Math.random()-.5)*8}px)`:'';
- $('#tm').textContent=fmt(s.t);$('#st').style.width=(s.stam*100)+'%';const fe=$('#fl');fe.textContent=(s.flash?'손전등 켬 ':'손전등 끔 ')+Math.ceil(s.bat*100)+'%';fe.style.color=s.bat<.25?'#ff8a8a':'';const he=$('#hd');he.textContent=s.hidden?'숨는 중':s.crouch?'웅크림':'서 있음';he.className='chip'+(s.hidden?' got':s.crouch?'':' no');
+ $('#tm').textContent=fmt(s.t);$('#st').style.width=(s.stam*100)+'%';const fe=$('#fl');fe.textContent=(s.flash?'손전등 켬 ':'손전등 끔 ')+Math.ceil(s.bat*100)+'%';fe.style.color=s.bat<.25?'#ff8a8a':'';const cx=$('#cx');if(!cx.hidden)cx.textContent=s.crossT>0?'십자가 '+Math.ceil(s.crossT):s.crossCd>0?'십자가 '+Math.ceil(s.crossCd)+'초':'십자가 준비 (E)';cx.className='chip'+(s.crossT>0?' holy':s.crossCd>0?' no':'');const he=$('#hd');he.textContent=s.hidden?'숨는 중':s.crouch?'웅크림':'서 있음';he.className='chip'+(s.hidden?' got':s.crouch?'':' no');
  $('#msg').textContent=s.msgT?s.msg:'';
 }
 function sizeFx(){const r=fx.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);fx.width=Math.round(r.width*d);fx.height=Math.round(r.height*d)}
@@ -587,7 +605,7 @@ const RK='gd3-rank';
 // 난이도: sp 귀신 속도, see 귀신 시야, hear 귀신 청각, bat 손전등 배터리(초), give 쫓다가 포기하는 시간(초), ring 폰 울리는 간격 배수
 const DIFF={easy:{name:'쉬움',desc:'귀신이 느리고 눈이 나쁨 · 배터리 150초 · 폰이 덜 울림',sp:.8,see:.7,hear:.7,bat:150,give:6,ring:1.4},
  normal:{name:'보통',desc:'기본 · 배터리 100초',sp:1,see:1,hear:1,bat:100,give:10,ring:1},
- hard:{name:'어려움',desc:'귀신이 빠르고 멀리 봄 · 배터리 70초 · 폰이 자주 울림',sp:1.15,see:1.3,hear:1.3,bat:70,give:14,ring:.7}};
+ hard:{name:'어려움',desc:'귀신이 빠르고 멀리 봄 · 배터리 70초 · 폰이 자주 울림 · 십자가 1개 (E)',cross:true,sp:1.15,see:1.3,hear:1.3,bat:70,give:14,ring:.7}};
 const DKS=['easy','normal','hard'];
 let diff=LS.get('gd3-diff');if(!DIFF[diff])diff='normal';
 // 모든 기기 공통 순위: Firebase Realtime Database 주소를 넣으면 켜짐 (비워 두면 이 기기 기록만)
@@ -625,7 +643,7 @@ function opts(){return`<div class="row"><button id="oCh" class="${chicken?'on':'
 function bindOpts(){$('#oCh').onclick=()=>{chicken=!chicken;LS.set('gd3-chicken',chicken?'1':'0');$('#oCh').className=chicken?'on':'';$('#oCh').setAttribute('aria-pressed',chicken);$('#oCh').textContent=chicken?'갑툭튀 없음':'갑툭튀 있음'};
  $('#oVol').oninput=e=>{vol=+e.target.value;LS.set('gd3-vol',vol);if(master)master.gain.value=vol}}
 function title(){ov(`<div class="card"><h2><s>화이트</s> 북일고 데이</h2><p>교실 어딘가 책상 위에 두고 온 <b style="color:var(--ink)">가방, 폰, 이어폰</b>을 챙겨서 왼쪽·가운데·오른쪽 중 아무 계단으로 내려가라. 복도에 뭔가 있다.</p>
- <div class="keys"><b>이동</b><span>WASD · 방향키</span><b>둘러보기</b><span>마우스 (화면 클릭) · ←→</span><b>달리기</b><span>Shift (발소리 남)</span><b>손전등</b><span>F (배터리 닳음 · 건전지로 충전)</span><b>숨기</b><span>C 웅크리기 · 책상 옆에서</span><b>문</b><span>다가가면 열림</span></div>
+ <div class="keys"><b>이동</b><span>WASD · 방향키</span><b>둘러보기</b><span>마우스 (화면 클릭) · ←→</span><b>달리기</b><span>Shift (발소리 남)</span><b>손전등</b><span>F (배터리 닳음 · 건전지로 충전)</span><b>숨기</b><span>C 웅크리기 · 책상 옆에서</span><b>문</b><span>다가가면 열림</span><b>십자가</b><span>E · 어려움에서만 (10초 멈춤, 쿨타임 30초)</span></div>
  <div class="row"><input type="text" id="oPN" maxlength="10" placeholder="이름 또는 학번 (탈출하면 순위에 올라감)" value="${esc(pname)}" style="flex:1"></div>${opts()}<div id="rk">${rankHtml()}</div><div class="row"><button class="go" id="oGo">시작</button><div class="seg" id="oDf" role="group" aria-label="난이도">${DKS.map(k=>`<button type="button" data-k="${k}" class="${k===diff?'on':''}" aria-pressed="${k===diff}">${DIFF[k].name}</button>`).join('')}</div></div><p class="small" id="oDd">${DIFF[diff].desc}</p><p class="small">헤드폰을 쓰면 훨씬 무서워요. 점프스케어가 있어요.</p></div>`);bindOpts();$('#oGo').onclick=start;
  document.querySelectorAll('#oDf button').forEach(b=>b.onclick=()=>{diff=b.dataset.k;LS.set('gd3-diff',diff);bv=diff;
   document.querySelectorAll('#oDf button').forEach(c=>{const on=c===b;c.className=on?'on':'';c.setAttribute('aria-pressed',on)});$('#oDd').textContent=DIFF[diff].desc;$('#rk').innerHTML=rankHtml();renderBoard()});
@@ -633,7 +651,7 @@ function title(){ov(`<div class="card"><h2><s>화이트</s> 북일고 데이</h2
 let pname='';
 function saveRank(nm,t,k=diff){mine={n:nm,t,k};const a=localRank(k);a.push({n:nm,t});a.sort((x,y)=>x.t-y.t);LS.set(RKK(k),JSON.stringify(a.slice(0,10)));
  const nr=netRank[k];if(nr){nr.push({n:nm,t});nr.sort((x,y)=>x.t-y.t);netRank[k]=nr.slice(0,10)}pushRank(nm,t,k);bv=k;return hiOf(mine)}
-function start(){const pn=$('#oPN');if(pn)pname=pn.value.trim().slice(0,10);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();audioInit();if(A&&A.state==='suspended')A.resume();newGame();S.dk=diff;bv=diff;renderBoard();$('#dfc').textContent=DIFF[diff].name;$('#tCr').classList.remove('on');S.running=true;hideOv();if(hum)hum.gain.value=.03;lock();say('책상 위 가방, 폰, 이어폰을 찾아라',3)}
+function start(){const pn=$('#oPN');if(pn)pname=pn.value.trim().slice(0,10);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();audioInit();if(A&&A.state==='suspended')A.resume();newGame();S.dk=diff;bv=diff;renderBoard();$('#dfc').textContent=DIFF[diff].name;{const c=!!DIFF[diff].cross;$('#cx').hidden=!c;$('#tCx').hidden=!c;$('#tCx').classList.remove('on');$('#crossV').className=''}$('#tCr').classList.remove('on');S.running=true;hideOv();if(hum)hum.gain.value=.03;lock();say('책상 위 가방, 폰, 이어폰을 찾아라',3)}
 function lock(){if(matchMedia('(pointer:coarse)').matches)return;try{const r=cv.requestPointerLock&&cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function pause(){if(!S||!S.running)return;S.running=false;hush();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;
  ov(`<div class="card"><h2>일시정지</h2>${opts()}<div class="row"><button class="go" id="oRes">계속하기</button><button id="oQuit">처음으로</button></div></div>`);bindOpts();
@@ -657,7 +675,7 @@ function caught(){S.running=false;hush();S.over=true;if(document.pointerLockElem
 /* ---------- 입력 ---------- */
 addEventListener('keydown',e=>{if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
- if(e.code==='KeyF')toggleFlash();if(e.code==='KeyC')toggleCrouch();
+ if(e.code==='KeyF')toggleFlash();if(e.code==='KeyE')useCross();if(e.code==='KeyC')toggleCrouch();
  if(e.code==='Enter'&&(!S||!S.running)&&$('#oGo'))$('#oGo').click();
  keys.add(e.code)});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();pause()});
@@ -669,7 +687,7 @@ cv.addEventListener('pointerdown',e=>{if(!S||!S.running)return;if(e.pointerType=
 cv.addEventListener('pointermove',e=>{if(jm&&e.pointerId===jm.id){tj.mx=clamp((e.clientX-jm.x)/50,-1,1);tj.my=clamp((e.clientY-jm.y)/50,-1,1)}
  if(jt&&e.pointerId===jt.id){tj.turn+=(e.clientX-jt.x)*.008;tj.pitch-=(e.clientY-jt.y)*.5;jt.x=e.clientX;jt.y=e.clientY}});
 for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(jm&&e.pointerId===jm.id){jm=null;tj.mx=tj.my=0}if(jt&&e.pointerId===jt.id)jt=null});
-$('#tFl').onclick=toggleFlash;$('#tCr').onclick=toggleCrouch;
+$('#tFl').onclick=toggleFlash;$('#tCx').onclick=useCross;$('#tCr').onclick=toggleCrouch;
 const tr=$('#tRun');tr.addEventListener('pointerdown',e=>{e.preventDefault();runBtn=true;tr.classList.add('on')});for(const ev of['pointerup','pointerleave','pointercancel'])tr.addEventListener(ev,()=>{runBtn=false;tr.classList.remove('on')});
 $('#fs').onclick=()=>{const st=$('#stage');try{const p=document.fullscreenElement?document.exitFullscreen():st.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
 
