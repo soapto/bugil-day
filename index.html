@@ -583,7 +583,7 @@ function face(t){const W=fx.width,H=fx.height,c=fctx;c.fillStyle=Math.random()<.
 /* ---------- 오버레이 / 랭킹 ---------- */
 const RK='gd3-rank';
 // 모든 기기 공통 순위: Firebase Realtime Database 주소를 넣으면 켜짐 (비워 두면 이 기기 기록만)
-const DB='';
+const DB='https://yw-day-default-rtdb.asia-southeast1.firebasedatabase.app';
 let netRank=null,mine=null;
 const localRank=()=>{try{const a=JSON.parse(LS.get(RK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const getRank=()=>netRank||localRank();
