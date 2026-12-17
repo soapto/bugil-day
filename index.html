@@ -71,6 +71,20 @@ input[type=range]{accent-color:var(--red)}
 .touch button.on{background:var(--ink);color:#111}
 @media (pointer:coarse){.touch{display:flex}#crossV{left:12%}.touch:has(#tCx:not([hidden])){gap:6px}.touch:has(#tCx:not([hidden])) button{width:60px;height:60px;font-size:13px}}
 .note .src{margin-top:6px;font-size:.92em}.note a{color:var(--pen);text-decoration:underline;text-underline-offset:3px}.note a:hover{color:var(--red)}
+.dev .board{display:none}
+#devp{margin:18px 0 8px;padding:18px 20px;border:1px dashed #5a5650;background:#111}
+#devp h3{margin:0 0 4px;font:400 28px/1 'Black And White Picture','Gothic A1',sans-serif}
+#devp h4{margin:0 0 8px;font-size:14px;color:var(--mut);font-weight:700}
+#devp .dv-sub{margin:0 0 12px;font-size:13px;color:var(--mut)}
+#devp .dv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 24px}
+#devp .dv-wide{grid-column:1/-1}
+#devp .dv-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+#devp .dv-btns button{padding:6px 10px;font-size:14px}
+#devp .dv-l{font-size:13px;color:var(--mut);width:32px}
+#devp kbd{display:inline-block;min-width:16px;margin-right:6px;padding:0 4px;border:1px solid currentColor;border-radius:3px;font:700 11px/16px 'Gothic A1',sans-serif;text-align:center;opacity:.8}
+#devp select{background:#000;color:var(--ink);border:1px solid #5a5650;padding:6px 8px;font:inherit;font-size:14px}
+#dvMap{display:block;width:100%;height:auto;margin:14px 0 8px;image-rendering:pixelated;cursor:crosshair;background:#000}
+#dvInfo{margin:0;font:13px/1.6 ui-monospace,Menlo,monospace;color:#cfc9bd;white-space:pre-wrap}
 .notes{display:flex;flex-wrap:wrap;gap:28px 40px;align-items:flex-start;margin:34px 0 56px}
 .note{flex:1 1 420px;max-width:640px;background:var(--paper);color:var(--pen);padding:22px 26px 26px 52px;font:24px/34px 'Nanum Pen Script',cursive;transform:rotate(-.8deg);box-shadow:0 18px 30px -18px #000;
  background-image:linear-gradient(90deg,transparent 38px,rgba(192,34,30,.45) 38px,rgba(192,34,30,.45) 40px,transparent 40px),repeating-linear-gradient(transparent 0 33px,rgba(29,42,82,.18) 33px 34px);background-position:0 0,0 22px;position:relative}
@@ -145,6 +159,8 @@ input[type=range]{accent-color:var(--red)}
 <script>
 {
 const $=s=>document.querySelector(s);
+// 개발자 테스트 페이지(dev.html)에서만 켜짐: 순위 기록 안 함, 아래 테스트 기능
+const DEV=!!window.DEV_MODE;const dev={light:false,noGhost:false,god:false,infBat:false,noclip:false,speed:1,time:1};
 /* 단위: 미터. 지도 한 칸 = 25cm. 천장 3m, 눈높이 1.55m, 문 높이 2.1m */
 const RW=400,RH=225;let PLN=.75,K=RW/2/PLN;const G=4,WH=3,EH=1.55,DH=2.1,PR=.18;
 const cv=$('#cv');cv.width=RW;cv.height=RH;const ctx=cv.getContext('2d');const IMG=ctx.createImageData(RW,RH),buf=IMG.data;
@@ -392,7 +408,7 @@ function free(x,y){for(const ox of[-PR,0,PR])for(const oy of[-PR,0,PR]){const cx
  for(const b of BOXES)if(x+PR>b[0]&&x-PR<b[1]&&y+PR>b[2]&&y-PR<b[3])return false;
  for(const d of DOORS)if(d.o>.8){const hx=d.back?d.a+1:d.a;if(x+PR>hx-.05&&x-PR<hx+.05&&y+PR>6.2&&y-PR<7.15)return false}
  return true}
-function move(dx,dy){if(free(S.px+dx,S.py))S.px+=dx;if(free(S.px,S.py+dy))S.py+=dy}
+function move(dx,dy){if(DEV&&dev.noclip){S.px=clamp(S.px+dx,.3,MW/G-.3);S.py=clamp(S.py+dy,.3,MH/G-.3);return}if(free(S.px+dx,S.py))S.px+=dx;if(free(S.px,S.py+dy))S.py+=dy}
 function los(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/.1);for(let i=1;i<n;i++){const x=Math.floor((x0+(x1-x0)*i/n)*G),y=Math.floor((y0+(y1-y0)*i/n)*G),m=at(x,y);if(m>=10)continue;if(m===C_DOOR&&DOORS[DI[y*MW+x]].o>.5)continue;return false}return true}
 const PREV=new Int32Array(N),QB=new Int32Array(N);
 const gwalk=n=>{const m=M[n];return(m>=10&&!F[n])||m===C_DOOR};
@@ -408,17 +424,18 @@ function panOf(x,y){const a=Math.atan2(y-S.py,x-S.px)-S.pa;return Math.sin(a)}
 function update(dt){
  const s=S,g=s.ghost,df=DIFF[s.dk]||DIFF.normal;
  if(s.crossT>0){s.crossT-=dt;$('#crossV').className=s.crossT>2?'on':s.crossT>0?'on end':'';if(s.crossT<=0){s.crossT=0;s.crossCd=CROSS_CD;$('#tCx').classList.remove('on');say('십자가를 내렸다',1.5)}}else if(s.crossCd>0)s.crossCd=Math.max(0,s.crossCd-dt);
- const holy=s.crossT>0;let f=0,r=0,turn=0;
+ const ghostOff=DEV&&dev.noGhost;if(ghostOff){g.x=-100;g.y=-100;g.state='wander';g.path=[];g.lost=0;g.rush=0}
+ const holy=s.crossT>0||ghostOff;let f=0,r=0,turn=0;
  if(keys.has('KeyW')||keys.has('ArrowUp'))f++;if(keys.has('KeyS')||keys.has('ArrowDown'))f--;
  if(keys.has('KeyD'))r++;if(keys.has('KeyA'))r--;if(keys.has('ArrowRight'))turn++;if(keys.has('ArrowLeft'))turn--;
  f+=-tj.my;r+=tj.mx;s.pa+=turn*2.4*dt+tj.turn;tj.turn=0;s.pitch=clamp(s.pitch+tj.pitch,-140,110);tj.pitch=0;
  const len=Math.hypot(f,r),want=(keys.has('ShiftLeft')||keys.has('ShiftRight')||runBtn)&&len>.1;if(want&&s.crouch){s.crouch=false;$('#tCr').classList.remove('on')}
  s.cr+=((s.crouch?1:0)-s.cr)*Math.min(1,dt*8);
  s.run=want&&s.stam>(s.run?0:.15);s.stam=clamp(s.stam+(s.run?-.3:.17)*dt,0,1);s.mov=len>.1;
- if(s.mov){const sp=(s.run?3.2:s.crouch?.8:1.7)*dt/Math.max(1,len),c=Math.cos(s.pa),n=Math.sin(s.pa);move((c*f-n*r)*sp,(n*f+c*r)*sp);
+ if(s.mov){const sp=(s.run?3.2:s.crouch?.8:1.7)*(DEV?dev.speed:1)*dt/Math.max(1,len),c=Math.cos(s.pa),n=Math.sin(s.pa);move((c*f-n*r)*sp,(n*f+c*r)*sp);
   s.stepT-=dt;if(s.stepT<=0){s.stepT=s.run?.3:.48;if(!s.crouch)sfx.step(s.run)}}
  // 손전등 배터리: 켜 두면 100초에 다 닳음 (저절로 회복 없음, 건전지로만 채움). 25% 아래면 깜빡임
- if(s.flash){s.bat=Math.max(0,s.bat-dt/df.bat);if(s.bat<.25&&Math.random()<dt*(2-s.bat*6))s.flick=Math.max(s.flick,.12+Math.random()*.3);if(s.bat<=0){s.flash=false;sfx.buzz();say('손전등 배터리가 다 됐다... 교실 책상에 건전지가 있을지도',3)}}
+ if(s.flash){s.bat=DEV&&dev.infBat?1:Math.max(0,s.bat-dt/df.bat);if(s.bat<.25&&Math.random()<dt*(2-s.bat*6))s.flick=Math.max(s.flick,.12+Math.random()*.3);if(s.bat<=0){s.flash=false;sfx.buzz();say('손전등 배터리가 다 됐다... 교실 책상에 건전지가 있을지도',3)}}
  for(const it of s.items)if(!it.got&&Math.hypot(it.x-s.px,it.y-s.py)<1){it.got=true;s.got++;sfx.pick();$('#i'+it.k).className='chip got';say(ITEMS[it.k][1]+' 챙김 ('+s.got+'/3)'+(s.got===3?' · 이제 계단으로!':it.k===1?' · 무음 모드가 아니다...':s.got===1?' · 칠판에 뭔가 써 있다':''));if(it.k===1)s.ring=(25+Math.random()*15)*df.ring}
  if(df.cross&&!s.cross.got&&Math.hypot(s.cross.x-s.px,s.cross.y-s.py)<1){s.cross.got=true;s.hasCross=true;sfx.pick();sfx.holy();$('#tCx').hidden=false;say('십자가 챙김 · E를 누르면 10초 동안 귀신이 멈춘다',3.5)}
  for(const b of s.bats)if(!b.got&&Math.hypot(b.x-s.px,b.y-s.py)<1){b.got=true;s.bat=Math.min(1,s.bat+.35);sfx.pick();say('건전지 챙김 · 손전등 +35%')}
@@ -444,13 +461,13 @@ function update(dt){
  if(g.state!=='chase'){if(g.pause>0)g.pause-=dt;else if(Math.random()<dt*.15){g.pause=1+Math.random()*2.5;g.frame=3;g.ft=g.pause}}
  g.rp-=dt;
  if(g.state==='chase'){if(!(see||hear))g.lost+=dt;if(g.rp<=0){g.rp=.3;g.path=bfs(g.x,g.y,g.lx,g.ly)}if(g.lost>df.give||(!g.path.length&&!see))g.state='wander'}
- if(g.state==='wander'&&!g.path.length){const w=WP[Math.random()*WP.length|0];g.path=bfs(g.x,g.y,w[0],w[1])}
+ if(g.state==='wander'&&!g.path.length&&!ghostOff){const w=WP[Math.random()*WP.length|0];g.path=bfs(g.x,g.y,w[0],w[1])}
  g.rush=Math.max(0,(g.rush||0)-dt);
  const gs=holy?0:(g.state==='chase'?(g.rush>0?4.2:Math.sin(s.t*5.3)>-.3?3.4:1.4):(g.pause>0?0:.9))*df.sp;let mv=gs*dt;
  while(mv>0&&g.path.length){const[tx,ty]=g.path[0],cx=Math.floor(tx*G),cy=Math.floor(ty*G);if(at(cx,cy)===C_DOOR&&DOORS[DI[cy*MW+cx]].o<.6)break;
   const ex=tx-g.x,ey=ty-g.y,dd=Math.hypot(ex,ey);if(dd<=mv){g.x=tx;g.y=ty;g.path.shift();mv-=dd}else{g.x+=ex/dd*mv;g.y+=ey/dd*mv;mv=0}}
  if(g.state==='chase'&&see&&d<3){const ex=s.px-g.x,ey=s.py-g.y,dd=Math.hypot(ex,ey)||1;g.x+=ex/dd*gs*dt;g.y+=ey/dd*gs*dt}
- g.fz=hAt(g.x,g.y);if(d<.6&&!s.hidden&&!holy){caught();return}
+ g.fz=hAt(g.x,g.y);if(d<.6&&!s.hidden&&!holy&&!(DEV&&dev.god)){caught();return}
  s.far=d>30&&!holy?s.far+dt:0;if(s.far>15){const c=WP.filter(w=>{const e=Math.hypot(w[0]-s.px,w[1]-s.py);return e>12&&e<22&&!los(w[0],w[1],s.px,s.py)});if(c.length){const w=c[Math.random()*c.length|0];g.x=w[0];g.y=w[1];g.path=[];g.state='wander'}s.far=0}
  if(d<12){s.beatT-=dt;if(s.beatT<=0){s.beatT=.3+d*.06;sfx.beat()}}
  if(whG){whG.gain.value=d<9?clamp((9-d)/9,0,1)*.16:0;if(Math.random()<dt*4)whF.frequency.value=700+Math.random()*2200;if(whPan)whPan.pan.value=clamp(panOf(g.x,g.y),-1,1)}
@@ -477,7 +494,7 @@ let LR=0,LG=0,LB=0,FD=0,BK=1,lights=[];
 const cyk=new Float32Array(RH);for(let y=0;y<RH;y++){const v=(y-RH/2)/(RH/2);cyk[y]=v*v*1.7}
 function light(d,wx,wy,fl){const a=.025+.16/(1+d*d*.2);LR=a;LG=a;LB=a*1.08;
  for(let i=0;i<lights.length;i++){const L=lights[i],dx=wx-L[0],dy=wy-L[1],q=L[2]/(1+(dx*dx+dy*dy)*L[3]);LR+=q*L[4];LG+=q*L[5];LB+=q*L[6]}
- FD=fl?(2.4/(1+.012*d*d)+.12/(1+.05*d*d))*BK:0}
+ FD=fl?(2.4/(1+.012*d*d)+.12/(1+.05*d*d))*BK:0;if(DEV&&dev.light){LR=.95;LG=.95;LB=.98}}
 function px3(o,r,g,b,cxk,y,e,sh){let q=1-cxk-cyk[y];q=q>0?q*q*FD:0;buf[o]=r*((LR+q)*sh+e);buf[o+1]=g*((LG+q)*sh+e);buf[o+2]=b*((LB+q)*sh+e);buf[o+3]=255}
 function texel(t,u,v){const tx=Math.min(t.w-1,(u*t.w)|0),ty=Math.min(t.h-1,Math.max(0,(v*t.h)|0));return ty*t.w+tx}
 const SEGT=new Float32Array(900),SEGH=new Float32Array(900);
@@ -626,7 +643,7 @@ const DIFF={easy:{name:'쉬움',desc:'귀신이 느리고 눈이 나쁨 · 배�
 const DKS=['easy','normal','hard'];
 let diff=LS.get('gd3-diff');if(!DIFF[diff])diff='normal';
 // 모든 기기 공통 순위: Firebase Realtime Database 주소를 넣으면 켜짐 (비워 두면 이 기기 기록만)
-const DB='https://yw-day-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB=DEV?'':'https://yw-day-default-rtdb.asia-southeast1.firebasedatabase.app';
 // 난이도마다 순위가 따로: 보통은 예전 그대로(gd3-rank, scores), 쉬움/어려움은 -easy/_easy 처럼 붙음
 const RKK=k=>k==='normal'?RK:RK+'-'+k,DBP=k=>k==='normal'?'scores':'scores_'+k;
 let netRank={},mine=null,bv=diff;
@@ -642,7 +659,7 @@ async function fetchRank(){if(!DB)return;await Promise.all(DKS.map(fetchOne));
 function pushRank(n,t,k){if(!DB)return;
  fetch(DB.replace(/\/$/,'')+'/'+DBP(k)+'.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n,t,at:{'.sv':'timestamp'}})}).then(fetchRank,fetchRank)}
 if(DB)setInterval(()=>{if(!(S&&S.running))fetchRank()},30000);
-function rankHtml(hi){const r=getRank();if(!r.length)return`<p class="small">${DIFF[diff].name}: 아직 탈출한 사람이 없다. 첫 번째가 되어 보세요.</p>`;
+function rankHtml(hi){if(DEV)return'';const r=getRank();if(!r.length)return`<p class="small">${DIFF[diff].name}: 아직 탈출한 사람이 없다. 첫 번째가 되어 보세요.</p>`;
  const row=(e,i)=>`<li class="${i===hi?'me':''}"><span>${i+1}</span><b>${esc(e.n)}</b><em>${fmt(e.t)}</em></li>`;
  return`<ol class="rank">${r.slice(0,5).map(row).join('')}${hi>=5&&r[hi]?`<li style="border:0;color:var(--mut)"><span></span><b>…</b><em></em></li>`+row(r[hi],hi):''}</ol><p class="small">${DIFF[diff].name} 순위 TOP 5 · 전체 10등까지는 아래 순위표에</p>`}
 // 페이지 아래 순위표 (10등까지)
@@ -674,8 +691,8 @@ function pause(){if(!S||!S.running)return;S.running=false;hush();if(hum)hum.gain
  ov(`<div class="card"><h2>일시정지</h2>${opts()}<div class="row"><button class="go" id="oRes">계속하기</button><button id="oQuit">처음으로</button></div></div>`);bindOpts();
  $('#oRes').onclick=()=>{hideOv();S.running=true;if(hum)hum.gain.value=.03;lock()};$('#oQuit').onclick=title}
 function win(){S.running=false;hush();S.over=true;if(document.pointerLockElement)document.exitPointerLock();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;
- const t=Math.round(S.t*100)/100,r=getRank(),pos=r.filter(e=>e.t<=t).length,top=pos<10;
- ov(`<div class="card"><h2 style="color:var(--exit)">탈출 성공</h2><div class="big">${fmt(t)}</div><p>${DIFF[diff].name} · ${top?`<b style="color:var(--ink)">${pos+1}등</b> 기록!`:'TOP 10 밖'}</p>
+ const t=Math.round(S.t*100)/100,r=getRank(),pos=r.filter(e=>e.t<=t).length,top=!DEV&&pos<10;
+ ov(`<div class="card"><h2 style="color:var(--exit)">탈출 성공</h2><div class="big">${fmt(t)}</div><p>${DIFF[diff].name} · ${DEV?'개발자 테스트라 기록 안 남음':top?`<b style="color:var(--ink)">${pos+1}등</b> 기록!`:'TOP 10 밖'}</p>
  ${top&&pname?`<p class="small"><b style="color:var(--ink)">${esc(pname)}</b> 이름으로 순위에 올렸어요</p>`:''}${top&&!pname?'<div class="row"><input type="text" id="oName" maxlength="10" placeholder="이름 또는 학번" style="flex:1"><button class="go" id="oSave">등록</button></div>':''}<div id="rk">${rankHtml(top&&pname?saveRank(pname,t):-1)}</div>
  <div class="row"><button class="go" id="oGo">다시 하기</button><button id="oT">처음으로</button></div></div>`);
  $('#oGo').onclick=start;$('#oT').onclick=title;
@@ -692,7 +709,7 @@ function caught(){S.running=false;hush();S.over=true;if(document.pointerLockElem
 /* ---------- 입력 ---------- */
 addEventListener('keydown',e=>{if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
- if(e.code==='KeyF')toggleFlash();if(e.code==='KeyE')useCross();if(e.code==='KeyC')toggleCrouch();
+ if(e.code==='KeyF')toggleFlash();if(e.code==='KeyE')useCross();if(DEV&&window.devKey)devKey(e.code);if(e.code==='KeyC')toggleCrouch();
  if(e.code==='Enter'&&(!S||!S.running)&&$('#oGo'))$('#oGo').click();
  keys.add(e.code)});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();pause()});
@@ -708,9 +725,85 @@ $('#tFl').onclick=toggleFlash;$('#tCx').onclick=useCross;$('#tCr').onclick=toggl
 const tr=$('#tRun');tr.addEventListener('pointerdown',e=>{e.preventDefault();runBtn=true;tr.classList.add('on')});for(const ev of['pointerup','pointerleave','pointercancel'])tr.addEventListener(ev,()=>{runBtn=false;tr.classList.remove('on')});
 $('#fs').onclick=()=>{const st=$('#stage');try{const p=document.fullscreenElement?document.exitFullscreen():st.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
 
+/* ---------- 개발자 테스트 (dev.html에서만 켜짐) ---------- */
+if(DEV){
+ document.body.classList.add('dev');document.title='북일고 데이 · 개발자 테스트';
+ const box=document.createElement('section');box.id='devp';
+ const TOG=[['light','불 켜기','Digit1'],['noGhost','귀신 끄기','Digit2'],['god','무적 (안 잡힘)','Digit3'],['infBat','배터리 무한','Digit4'],['noclip','벽 통과','Digit5']];
+ const ACT=[['pa','교내 방송','Digit6'],['ring','폰 울리기','Digit7'],['ev','무서운 이벤트','Digit8'],['chase','귀신이 쫓아오게','Digit9'],['behind','귀신을 내 뒤로','Digit0'],['caught','잡히는 화면',''],['win','탈출 화면','']];
+ const GIVE=[['items','물건 3개 다 챙기기'],['cross','십자가 주기 (어려움)'],['bat','배터리 100%'],['reset','새 게임']];
+ const TP=[...ROOMS.map((x,i)=>['room'+i,'교실 '+(i+1)+' (왼쪽부터)']),['h0','왼쪽 계단'],['h1','가운데 계단'],['h2','오른쪽 계단'],['it0','가방'],['it1','폰'],['it2','이어폰'],['cr','십자가'],['gh','귀신 앞']];
+ const key=k=>k?`<kbd>${k.replace('Digit','')}</kbd>`:'';
+ box.innerHTML=`<h3>개발자 테스트</h3><p class="dv-sub">이 페이지는 순위에 기록되지 않습니다. 게임 중에는 숫자키로, 일시정지(Esc) 중에는 버튼으로 바꿀 수 있습니다.</p>
+ <div class="dv-grid">
+  <div><h4>켜고 끄기</h4><div class="dv-btns">${TOG.map(([k,l,c])=>`<button type="button" data-t="${k}" aria-pressed="false">${key(c)}${l}</button>`).join('')}</div></div>
+  <div><h4>속도</h4><div class="dv-btns"><span class="dv-l">이동</span>${[1,2,4].map(v=>`<button type="button" data-sp="${v}">${v}배</button>`).join('')}</div>
+   <div class="dv-btns"><span class="dv-l">시간</span>${[.25,.5,1,2].map(v=>`<button type="button" data-tm="${v}">${v}배</button>`).join('')}</div></div>
+  <div><h4>순간이동</h4><div class="dv-btns"><select id="dvTp">${TP.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button type="button" id="dvGo">이동</button></div><p class="dv-sub">아래 지도를 눌러도 그 자리로 이동합니다.</p></div>
+  <div><h4>아이템</h4><div class="dv-btns">${GIVE.map(([k,l])=>`<button type="button" data-g="${k}">${l}</button>`).join('')}</div></div>
+  <div class="dv-wide"><h4>이벤트</h4><div class="dv-btns">${ACT.map(([k,l,c])=>`<button type="button" data-a="${k}">${key(c)}${l}</button>`).join('')}</div></div>
+ </div>
+ <canvas id="dvMap" title="눌러서 순간이동"></canvas>
+ <pre id="dvInfo"></pre>`;
+ $('#stage').after(box);
+ const say2=m=>{if(S)say('[개발자] '+m,1.6)};
+ const ensure=()=>{if(!S||S.over||!S.t&&!S.running&&$('#ov').classList.contains('show')&&$('#oGo')&&$('#oGo').textContent==='시작'){start();return true}return false};
+ function nearFree(x,y){if(free(x,y))return[x,y];for(let r=.25;r<3;r+=.25)for(let a=0;a<6.28;a+=.4){const X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r;if(free(X,Y))return[X,Y]}return null}
+ function tp(x,y){ensure();const p=dev.noclip?[x,y]:nearFree(x,y);if(!p){say2('거기는 갈 수 없는 곳');return}S.px=p[0];S.py=p[1];S.pz=hAt(S.px,S.py);render();say2('순간이동 ('+S.px.toFixed(1)+', '+S.py.toFixed(1)+')')}
+ function ghostOn(){const g=S.ghost;const c=WP.filter(w=>Math.hypot(w[0]-S.px,w[1]-S.py)>15);const w=(c.length?c:WP)[Math.random()*(c.length||WP.length)|0];g.x=w[0];g.y=w[1];g.state='wander';g.path=[]}
+ function toggle(k){dev[k]=!dev[k];if(k==='noGhost'&&!dev.noGhost&&S)ghostOn();
+  box.querySelectorAll(`[data-t="${k}"]`).forEach(b=>{b.setAttribute('aria-pressed',dev[k]);b.classList.toggle('on',dev[k])});
+  const l=TOG.find(t=>t[0]===k)[1];say2(l+(dev[k]?' 켬':' 끔'));if(S&&!S.running)render()}
+ function act(k){if(!S)return;const g=S.ghost;ensure();
+  if(k==='pa')S.paT=.01;else if(k==='ring')S.ring=.01;else if(k==='ev')S.ev=.01;
+  else if(k==='chase'||k==='behind'){if(dev.noGhost)toggle('noGhost');
+   if(k==='behind'){const p=nearFree(S.px-Math.cos(S.pa)*3,S.py-Math.sin(S.pa)*3);if(p){g.x=p[0];g.y=p[1]}}
+   g.state='chase';g.lx=S.px;g.ly=S.py;g.lost=0;g.rp=0;g.rush=1.6;g.pause=0;sfx.sting(1)}
+  else if(k==='caught'){S.running=true;caught()}else if(k==='win'){S.running=true;win()}}
+ function give(k){if(k==='reset'){start();return}ensure();
+  if(k==='items'){S.items.forEach(it=>{if(!it.got){it.got=true;S.got++;$('#i'+it.k).className='chip got';if(it.k===1)S.ring=(25+Math.random()*15)*(DIFF[S.dk]||DIFF.normal).ring}});say2('물건 3개 챙김. 계단으로 가면 탈출')}
+  else if(k==='cross'){if(!(DIFF[S.dk]||{}).cross){say2('십자가는 어려움에서만 쓸 수 있음');return}S.cross.got=true;S.hasCross=true;$('#tCx').hidden=false;say2('십자가 받음 (E)')}
+  else if(k==='bat'){S.bat=1;say2('배터리 100%')}}
+ function setSp(v){dev.speed=v;box.querySelectorAll('[data-sp]').forEach(b=>{const on=+b.dataset.sp===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+ function setTm(v){dev.time=v;box.querySelectorAll('[data-tm]').forEach(b=>{const on=+b.dataset.tm===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+ box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>toggle(b.dataset.t));
+ box.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+ box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>give(b.dataset.g));
+ box.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>setSp(+b.dataset.sp));
+ box.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>setTm(+b.dataset.tm));setSp(1);setTm(1);
+ $('#dvGo').onclick=()=>{const v=$('#dvTp').value,s=S;
+  if(v.startsWith('room')){const x=ROOMS[+v.slice(4)];tp(x+1.95,11.3)}
+  else if(v[0]==='h'){const[a,b]=HALLS[+v[1]];tp((a+b)/2,2.8)}
+  else if(v.startsWith('it')){const it=s.items[+v.slice(2)];tp(it.x,it.y+.7)}
+  else if(v==='cr'){if(!(DIFF[s.dk]||{}).cross)say2('십자가는 어려움에서만 놓임 (위치는 지도에 표시)');tp(s.cross.x,s.cross.y+.7)}
+  else if(v==='gh'){if(dev.noGhost)toggle('noGhost');const g=s.ghost;tp(g.x+Math.cos(s.pa+Math.PI)*2.5,g.y+Math.sin(s.pa+Math.PI)*2.5)}};
+ window.devKey=c=>{const t=TOG.find(x=>x[2]===c);if(t){toggle(t[0]);return}const a=ACT.find(x=>x[2]===c);if(a)act(a[0])};
+ // 지도
+ const mc=$('#dvMap'),SC=2;mc.width=MW*SC;mc.height=MH*SC;const mx=mc.getContext('2d');const base=document.createElement('canvas');base.width=MW;base.height=MH;
+ {const b=base.getContext('2d'),im=b.createImageData(MW,MH),COL={0:[20,20,22],1:[40,70,110],2:[150,95,40],4:[80,190,220],5:[245,245,245],10:[110,110,105],11:[150,130,100],13:[95,95,120],14:[110,110,105],15:[60,170,90],16:[140,90,170]};
+  for(let i=0;i<N;i++){let c=COL[M[i]]||[200,0,200];if(F[i])c=c.map(v=>v*.55);im.data.set([c[0],c[1],c[2],255],i*4)}b.putImageData(im,0,0)}
+ mc.onclick=e=>{const r=mc.getBoundingClientRect();tp((e.clientX-r.left)/r.width*MW/G,(e.clientY-r.top)/r.height*MH/G)};
+ const dot=(x,y,c,r=3)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x*G*SC,y*G*SC,r,0,7);mx.fill()};
+ let fps=0,fc=0,ft=performance.now(),it=0;
+ window.devFrame=now=>{fc++;if(now-ft>500){fps=fc*1000/(now-ft);fc=0;ft=now}if(++it%6||!S)return;const s=S,g=s.ghost;
+  mx.imageSmoothingEnabled=false;mx.drawImage(base,0,0,mc.width,mc.height);
+  for(const b of s.bats)if(!b.got)dot(b.x,b.y,'#7CFC9A',2.5);if(!s.cross.got)dot(s.cross.x,s.cross.y,(DIFF[s.dk]||{}).cross?'#ffd166':'rgba(255,209,102,.35)',3);
+  for(const t of s.items)if(!t.got)dot(t.x,t.y,'#ffe14d',3.5);
+  if(!dev.noGhost){dot(g.x,g.y,g.state==='chase'?'#ff3b30':'#ffffff',4);if(g.path.length){mx.strokeStyle='rgba(255,255,255,.35)';mx.beginPath();mx.moveTo(g.x*G*SC,g.y*G*SC);for(const[px2,py2]of g.path)mx.lineTo(px2*G*SC,py2*G*SC);mx.stroke()}}
+  dot(s.px,s.py,'#ff6b6b',4);mx.strokeStyle='#ff6b6b';mx.lineWidth=2;mx.beginPath();mx.moveTo(s.px*G*SC,s.py*G*SC);mx.lineTo((s.px+Math.cos(s.pa)*2)*G*SC,(s.py+Math.sin(s.pa)*2)*G*SC);mx.stroke();mx.lineWidth=1;
+  const room=s.py>6.25?ROOMS.findIndex(x=>s.px>=x&&s.px<x+9):-1,d=Math.hypot(g.x-s.px,g.y-s.py);
+  $('#dvInfo').textContent=`FPS ${fps.toFixed(0)} · 난이도 ${(DIFF[s.dk]||DIFF.normal).name} · 시간 ${fmt(s.t)}
+나: x ${s.px.toFixed(2)}  y ${s.py.toFixed(2)}  방향 ${((s.pa*180/Math.PI)%360+360)%360|0}°  ${room>=0?'교실 '+(room+1):s.py<3.5?'계단':'복도'}  ${s.crouch?'웅크림':'서 있음'}${s.hidden?' (숨는 중)':''}
+귀신: ${dev.noGhost?'꺼짐':g.state==='chase'?'쫓는 중':'돌아다님'}  거리 ${dev.noGhost?'-':d.toFixed(1)+'m'}  포기까지 ${g.state==='chase'?Math.max(0,(DIFF[s.dk]||DIFF.normal).give-g.lost).toFixed(1)+'초':'-'}
+손전등 ${s.flash?'켬':'끔'} ${Math.round(s.bat*100)}%  체력 ${Math.round(s.stam*100)}%  물건 ${s.got}/3  십자가 ${s.hasCross?(s.crossT>0?'사용 중 '+s.crossT.toFixed(1):s.crossCd>0?'쿨타임 '+s.crossCd.toFixed(1):'준비'):'없음'}
+다음 방송 ${s.paT.toFixed(0)}초  폰 ${s.ring>0?s.ring.toFixed(0)+'초':'-'}  무서운 이벤트 ${s.ev.toFixed(0)}초`};
+}
+
 /* ---------- 루프 ---------- */
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(S&&S.running){try{update(dt);if(S.running)render()}catch(e){console.error(e)}}}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(S&&S.running){try{const tm=DEV?dev.time:1,n=tm>1?tm:1;for(let i=0;i<n&&S.running;i++)update(dt*(tm<1?tm:1));if(S.running)render()}catch(e){console.error(e)}}
+ if(DEV&&window.devFrame)try{devFrame(now)}catch(e){console.error(e)}}
 newGame();render();title();renderBoard();fetchRank();requestAnimationFrame(loop);
 }
 </script>
