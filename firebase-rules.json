@@ -2,14 +2,68 @@
   "rules": {
     "scores": {
       ".read": true,
-      ".indexOn": ["t"],
+      ".indexOn": [
+        "t"
+      ],
       "$id": {
         ".write": "!data.exists() && newData.exists()",
         ".validate": "newData.hasChildren(['n', 't', 'at'])",
-        "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10" },
-        "t": { ".validate": "newData.isNumber() && newData.val() >= 15 && newData.val() <= 3600" },
-        "at": { ".validate": "newData.val() == now" },
-        "$other": { ".validate": false }
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10"
+        },
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() >= 15 && newData.val() <= 3600"
+        },
+        "at": {
+          ".validate": "newData.val() == now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "scores_easy": {
+      ".read": true,
+      ".indexOn": [
+        "t"
+      ],
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['n', 't', 'at'])",
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10"
+        },
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() >= 15 && newData.val() <= 3600"
+        },
+        "at": {
+          ".validate": "newData.val() == now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "scores_hard": {
+      ".read": true,
+      ".indexOn": [
+        "t"
+      ],
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['n', 't', 'at'])",
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10"
+        },
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() >= 15 && newData.val() <= 3600"
+        },
+        "at": {
+          ".validate": "newData.val() == now"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }

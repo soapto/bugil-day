@@ -81,8 +81,10 @@ input[type=range]{accent-color:var(--red)}
 .board li em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
 .board li.me{background:linear-gradient(90deg,rgba(192,34,30,.3),transparent)}
 .board li.me b:after{content:' 방금';font-size:12px;color:#ff8a8a;font-weight:400}
-.board .note{margin:-4px 0 8px;font-size:13px;color:var(--mut)}
-.board .note:empty{display:none}
+.seg{display:inline-flex}.seg button{border-radius:0;padding:8px 12px}.seg button+button{margin-left:-1px}
+.board .seg{margin:0 0 10px}
+.board .bnote{margin:-4px 0 8px;font-size:13px;color:var(--mut)}
+.board .bnote:empty{display:none}
 .board .empty{color:var(--mut);font-size:15px;margin:0}
 .board button{margin-top:12px;min-height:36px;padding:4px 12px;font-size:13px;color:var(--mut)}
 .side p{margin:0 0 14px}
@@ -99,7 +101,7 @@ input[type=range]{accent-color:var(--red)}
 <main class="wrap">
  <div class="stage" id="stage">
   <canvas id="cv"></canvas><canvas id="fx"></canvas>
-  <div class="hud"><span class="chip no" id="i0">가방</span><span class="chip no" id="i1">폰</span><span class="chip no" id="i2">이어폰</span><span class="chip" id="tm">0:00.0</span><span class="chip" id="fl">손전등 켬</span><span class="chip no" id="hd">서 있음</span><div class="bar" title="체력"><b id="st"></b></div></div>
+  <div class="hud"><span class="chip no" id="i0">가방</span><span class="chip no" id="i1">폰</span><span class="chip no" id="i2">이어폰</span><span class="chip" id="dfc">보통</span><span class="chip" id="tm">0:00.0</span><span class="chip" id="fl">손전등 켬</span><span class="chip no" id="hd">서 있음</span><div class="bar" title="체력"><b id="st"></b></div></div>
   <div id="msg"></div>
   <button id="fs">전체 화면</button>
   <div class="touch"><button id="tCr">숨기</button><button id="tFl">손전등</button><button id="tRun">달리기</button></div>
@@ -117,7 +119,7 @@ input[type=range]{accent-color:var(--red)}
    <p class="by">먼저 갇혔던 사람이</p>
   </div>
   <div class="side">
-   <div class="board"><h3>탈출 순위</h3><p id="bNet" class="note"></p><ol id="board"></ol><button id="bClr" type="button">순위 지우기</button></div>
+   <div class="board"><h3>탈출 순위</h3><div class="seg" id="bTabs" role="group" aria-label="난이도별 순위"><button type="button" data-k="easy">쉬움</button><button type="button" data-k="normal">보통</button><button type="button" data-k="hard">어려움</button></div><p id="bNet" class="bnote"></p><ol id="board"></ol><button id="bClr" type="button">순위 지우기</button></div>
    <h3>지도</h3>
    <p>본관 3층 비상대피도와 실제 사진을 보고 만들었다. 북쪽 복도, 남쪽 교실 10칸(회색 철문 앞문·뒷문), 왼쪽·가운데·오른쪽 계단. 복도 교실 쪽엔 긴 책상과 신발장이 붙어 있어서 좁다.</p>
    <h3>막힌 곳</h3>
@@ -372,7 +374,7 @@ function panOf(x,y){const a=Math.atan2(y-S.py,x-S.px)-S.pa;return Math.sin(a)}
 
 /* ---------- 업데이트 ---------- */
 function update(dt){
- const s=S,g=s.ghost;let f=0,r=0,turn=0;
+ const s=S,g=s.ghost,df=DIFF[s.dk]||DIFF.normal;let f=0,r=0,turn=0;
  if(keys.has('KeyW')||keys.has('ArrowUp'))f++;if(keys.has('KeyS')||keys.has('ArrowDown'))f--;
  if(keys.has('KeyD'))r++;if(keys.has('KeyA'))r--;if(keys.has('ArrowRight'))turn++;if(keys.has('ArrowLeft'))turn--;
  f+=-tj.my;r+=tj.mx;s.pa+=turn*2.4*dt+tj.turn;tj.turn=0;s.pitch=clamp(s.pitch+tj.pitch,-140,110);tj.pitch=0;
@@ -382,8 +384,8 @@ function update(dt){
  if(s.mov){const sp=(s.run?3.2:s.crouch?.8:1.7)*dt/Math.max(1,len),c=Math.cos(s.pa),n=Math.sin(s.pa);move((c*f-n*r)*sp,(n*f+c*r)*sp);
   s.stepT-=dt;if(s.stepT<=0){s.stepT=s.run?.3:.48;if(!s.crouch)sfx.step(s.run)}}
  // 손전등 배터리: 켜 두면 100초에 다 닳음 (저절로 회복 없음, 건전지로만 채움). 25% 아래면 깜빡임
- if(s.flash){s.bat=Math.max(0,s.bat-dt/100);if(s.bat<.25&&Math.random()<dt*(2-s.bat*6))s.flick=Math.max(s.flick,.12+Math.random()*.3);if(s.bat<=0){s.flash=false;sfx.buzz();say('손전등 배터리가 다 됐다... 교실 책상에 건전지가 있을지도',3)}}
- for(const it of s.items)if(!it.got&&Math.hypot(it.x-s.px,it.y-s.py)<1){it.got=true;s.got++;sfx.pick();$('#i'+it.k).className='chip got';say(ITEMS[it.k][1]+' 챙김 ('+s.got+'/3)'+(s.got===3?' · 이제 계단으로!':it.k===1?' · 무음 모드가 아니다...':s.got===1?' · 칠판에 뭔가 써 있다':''));if(it.k===1)s.ring=25+Math.random()*15}
+ if(s.flash){s.bat=Math.max(0,s.bat-dt/df.bat);if(s.bat<.25&&Math.random()<dt*(2-s.bat*6))s.flick=Math.max(s.flick,.12+Math.random()*.3);if(s.bat<=0){s.flash=false;sfx.buzz();say('손전등 배터리가 다 됐다... 교실 책상에 건전지가 있을지도',3)}}
+ for(const it of s.items)if(!it.got&&Math.hypot(it.x-s.px,it.y-s.py)<1){it.got=true;s.got++;sfx.pick();$('#i'+it.k).className='chip got';say(ITEMS[it.k][1]+' 챙김 ('+s.got+'/3)'+(s.got===3?' · 이제 계단으로!':it.k===1?' · 무음 모드가 아니다...':s.got===1?' · 칠판에 뭔가 써 있다':''));if(it.k===1)s.ring=(25+Math.random()*15)*df.ring}
  for(const b of s.bats)if(!b.got&&Math.hypot(b.x-s.px,b.y-s.py)<1){b.got=true;s.bat=Math.min(1,s.bat+.35);sfx.pick();say('건전지 챙김 · 손전등 +35%')}
  const pcode=at(Math.floor(s.px*G),Math.floor(s.py*G));s.pz+=(hAt(s.px,s.py)-s.pz)*Math.min(1,dt*10);
  // 계단 앞에서는 시선이 자연스럽게 아래(내려가는 계단) · 위(올라가는 계단)로
@@ -401,15 +403,15 @@ function update(dt){
  const d=Math.hypot(g.x-s.px,g.y-s.py);
  // 숨기: 웅크린 채 가구 옆에 있고, 가구가 귀신 시선을 가리거나(또는 손전등을 끈 채 1.3m 넘게 떨어져 있으면) 안 보임. 바로 앞에서 쫓기는 중이면 소용없음
  s.hidden=s.cr>.7&&nearCover(s.px,s.py)&&(blocked(g.x,g.y,s.px,s.py)||(!s.flash&&d>1.3))&&!(g.state==='chase'&&g.lost<.5&&d<4);
- const see=!s.hidden&&(d<(s.flash&&!s.flick?18:8))&&los(g.x,g.y,s.px,s.py),hear=s.paOn>0?false:d<(s.run?10:s.mov&&!s.crouch?1.6:0);
+ const see=!s.hidden&&(d<(s.flash&&!s.flick?18:8)*df.see)&&los(g.x,g.y,s.px,s.py),hear=s.paOn>0?false:d<(s.run?10:s.mov&&!s.crouch?1.6:0)*df.hear;
  if(see||hear){if(g.state!=='chase'){g.rp=0;sfx.sting(1);g.pause=0;g.rush=1.6}g.state='chase';g.lx=s.px;g.ly=s.py;g.lost=0}
  g.ft-=dt;if(g.ft<=0){if(g.state==='chase'){g.frame=Math.random()*4|0;g.ft=.05+Math.random()*.1}else{g.frame=Math.random()<.8?(g.frame===0?1:0):Math.random()<.5?2:3;g.ft=.3+Math.random()*1.3}}
  if(g.state!=='chase'){if(g.pause>0)g.pause-=dt;else if(Math.random()<dt*.15){g.pause=1+Math.random()*2.5;g.frame=3;g.ft=g.pause}}
  g.rp-=dt;
- if(g.state==='chase'){if(!(see||hear))g.lost+=dt;if(g.rp<=0){g.rp=.3;g.path=bfs(g.x,g.y,g.lx,g.ly)}if(g.lost>10||(!g.path.length&&!see))g.state='wander'}
+ if(g.state==='chase'){if(!(see||hear))g.lost+=dt;if(g.rp<=0){g.rp=.3;g.path=bfs(g.x,g.y,g.lx,g.ly)}if(g.lost>df.give||(!g.path.length&&!see))g.state='wander'}
  if(g.state==='wander'&&!g.path.length){const w=WP[Math.random()*WP.length|0];g.path=bfs(g.x,g.y,w[0],w[1])}
  g.rush=Math.max(0,(g.rush||0)-dt);
- const gs=g.state==='chase'?(g.rush>0?4.2:Math.sin(s.t*5.3)>-.3?3.4:1.4):(g.pause>0?0:.9);let mv=gs*dt;
+ const gs=(g.state==='chase'?(g.rush>0?4.2:Math.sin(s.t*5.3)>-.3?3.4:1.4):(g.pause>0?0:.9))*df.sp;let mv=gs*dt;
  while(mv>0&&g.path.length){const[tx,ty]=g.path[0],cx=Math.floor(tx*G),cy=Math.floor(ty*G);if(at(cx,cy)===C_DOOR&&DOORS[DI[cy*MW+cx]].o<.6)break;
   const ex=tx-g.x,ey=ty-g.y,dd=Math.hypot(ex,ey);if(dd<=mv){g.x=tx;g.y=ty;g.path.shift();mv-=dd}else{g.x+=ex/dd*mv;g.y+=ey/dd*mv;mv=0}}
  if(g.state==='chase'&&see&&d<3){const ex=s.px-g.x,ey=s.py-g.y,dd=Math.hypot(ex,ey)||1;g.x+=ex/dd*gs*dt;g.y+=ey/dd*gs*dt}
@@ -428,7 +430,7 @@ function update(dt){
  s.paT-=dt;if(s.paT<=0){s.paT=60+Math.random()*30;s.paOn=6;sfx.chime();const m=PA[Math.random()*PA.length|0];say('[교내 방송] '+m,5);setTimeout(()=>speak(m),1500)}
  if(s.paOn>0)s.paOn-=dt;
  // 폰: 챙긴 뒤 가끔 울림. 울리면 14m 안의 귀신이 듣고 옴 (숨어 있어도 위치가 들킴)
- if(s.ring>0){s.ring-=dt;if(s.ring<=0){const n=Math.min(s.ringN,PHONE.length-1);s.ringN++;s.ring=35+Math.random()*25;sfx.vib();try{navigator.vibrate&&navigator.vibrate([300,120,300,120,300])}catch(e){}
+ if(s.ring>0){s.ring-=dt;if(s.ring<=0){const n=Math.min(s.ringN,PHONE.length-1);s.ringN++;s.ring=(35+Math.random()*25)*df.ring;sfx.vib();try{navigator.vibrate&&navigator.vibrate([300,120,300,120,300])}catch(e){}
   say('폰 '+PHONE[n],4);if(d<14){if(g.state!=='chase'){g.rp=0;sfx.sting(.7);g.pause=0;g.rush=1.6}g.state='chase';g.lx=s.px;g.ly=s.py;g.lost=0}
   if(n===PHONE.length-1){const bx=s.px-Math.cos(s.pa)*2.2,by=s.py-Math.sin(s.pa)*2.2;if(free(bx,by)&&los(bx,by,s.px,s.py))s.app={x:bx,y:by,t:GF[3],w:.95,h:1.9,life:2.5,app:true,fz:hAt(bx,by)}}}}
  if(s.flick)s.flick=Math.max(0,s.flick-dt);if(s.shake)s.shake=Math.max(0,s.shake-dt);if(s.msgT)s.msgT=Math.max(0,s.msgT-dt);
@@ -582,31 +584,41 @@ function face(t){const W=fx.width,H=fx.height,c=fctx;c.fillStyle=Math.random()<.
 
 /* ---------- 오버레이 / 랭킹 ---------- */
 const RK='gd3-rank';
+// 난이도: sp 귀신 속도, see 귀신 시야, hear 귀신 청각, bat 손전등 배터리(초), give 쫓다가 포기하는 시간(초), ring 폰 울리는 간격 배수
+const DIFF={easy:{name:'쉬움',desc:'귀신이 느리고 눈이 나쁨 · 배터리 150초 · 폰이 덜 울림',sp:.8,see:.7,hear:.7,bat:150,give:6,ring:1.4},
+ normal:{name:'보통',desc:'기본 · 배터리 100초',sp:1,see:1,hear:1,bat:100,give:10,ring:1},
+ hard:{name:'어려움',desc:'귀신이 빠르고 멀리 봄 · 배터리 70초 · 폰이 자주 울림',sp:1.15,see:1.3,hear:1.3,bat:70,give:14,ring:.7}};
+const DKS=['easy','normal','hard'];
+let diff=LS.get('gd3-diff');if(!DIFF[diff])diff='normal';
 // 모든 기기 공통 순위: Firebase Realtime Database 주소를 넣으면 켜짐 (비워 두면 이 기기 기록만)
 const DB='https://yw-day-default-rtdb.asia-southeast1.firebasedatabase.app';
-let netRank=null,mine=null;
-const localRank=()=>{try{const a=JSON.parse(LS.get(RK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
-const getRank=()=>netRank||localRank();
-const hiOf=m=>m?getRank().findIndex(e=>e.t===m.t&&e.n===m.n):-1;
-function netNote(){const o=$('#bNet');if(!o)return;o.textContent=!DB?'':netRank?'모든 기기 공통 순위':'인터넷 연결이 안 돼서 이 기기 기록만 보여요'}
-async function fetchRank(){if(!DB)return;
- try{const r=await fetch(DB.replace(/\/$/,'')+'/scores.json?orderBy=%22t%22&limitToFirst=10',{cache:'no-store'});if(!r.ok)throw 0;
-  const o=await r.json()||{};netRank=Object.values(o).filter(e=>e&&typeof e.n==='string'&&typeof e.t==='number').sort((a,b)=>a.t-b.t).slice(0,10)}
- catch(e){netRank=null}
- netNote();renderBoard(hiOf(mine));if(!(S&&S.running)&&$('#rk'))$('#rk').innerHTML=rankHtml(hiOf(mine))}
-function pushRank(n,t){if(!DB)return;
- fetch(DB.replace(/\/$/,'')+'/scores.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n,t,at:{'.sv':'timestamp'}})}).then(fetchRank,fetchRank)}
+// 난이도마다 순위가 따로: 보통은 예전 그대로(gd3-rank, scores), 쉬움/어려움은 -easy/_easy 처럼 붙음
+const RKK=k=>k==='normal'?RK:RK+'-'+k,DBP=k=>k==='normal'?'scores':'scores_'+k;
+let netRank={},mine=null,bv=diff;
+const localRank=k=>{try{const a=JSON.parse(LS.get(RKK(k))||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const getRank=(k=diff)=>netRank[k]||localRank(k);
+const hiOf=(m,k=diff)=>m&&m.k===k?getRank(k).findIndex(e=>e.t===m.t&&e.n===m.n):-1;
+function netNote(){const o=$('#bNet');if(!o)return;o.textContent=!DB?'':netRank[bv]?'모든 기기 공통 순위':'인터넷 연결이 안 돼서 이 기기 기록만 보여요'}
+async function fetchOne(k){try{const r=await fetch(DB.replace(/\/$/,'')+'/'+DBP(k)+'.json?orderBy=%22t%22&limitToFirst=10',{cache:'no-store'});if(!r.ok)throw 0;
+  const o=await r.json()||{};netRank[k]=Object.values(o).filter(e=>e&&typeof e.n==='string'&&typeof e.t==='number').sort((a,b)=>a.t-b.t).slice(0,10)}
+ catch(e){delete netRank[k]}}
+async function fetchRank(){if(!DB)return;await Promise.all(DKS.map(fetchOne));
+ netNote();renderBoard();if(!(S&&S.running)&&$('#rk'))$('#rk').innerHTML=rankHtml(hiOf(mine))}
+function pushRank(n,t,k){if(!DB)return;
+ fetch(DB.replace(/\/$/,'')+'/'+DBP(k)+'.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n,t,at:{'.sv':'timestamp'}})}).then(fetchRank,fetchRank)}
 if(DB)setInterval(()=>{if(!(S&&S.running))fetchRank()},30000);
-function rankHtml(hi){const r=getRank();if(!r.length)return'<p class="small">아직 탈출한 사람이 없다. 첫 번째가 되어 보세요.</p>';
+function rankHtml(hi){const r=getRank();if(!r.length)return`<p class="small">${DIFF[diff].name}: 아직 탈출한 사람이 없다. 첫 번째가 되어 보세요.</p>`;
  const row=(e,i)=>`<li class="${i===hi?'me':''}"><span>${i+1}</span><b>${esc(e.n)}</b><em>${fmt(e.t)}</em></li>`;
- return`<ol class="rank">${r.slice(0,5).map(row).join('')}${hi>=5&&r[hi]?`<li style="border:0;color:var(--mut)"><span></span><b>…</b><em></em></li>`+row(r[hi],hi):''}</ol><p class="small">탈출 순위 TOP 5 · 전체 10등까지는 아래 순위표에</p>`}
+ return`<ol class="rank">${r.slice(0,5).map(row).join('')}${hi>=5&&r[hi]?`<li style="border:0;color:var(--mut)"><span></span><b>…</b><em></em></li>`+row(r[hi],hi):''}</ol><p class="small">${DIFF[diff].name} 순위 TOP 5 · 전체 10등까지는 아래 순위표에</p>`}
 // 페이지 아래 순위표 (10등까지)
-function renderBoard(hi){const r=getRank(),o=$('#board');if(!o)return;
+function renderBoard(){const r=getRank(bv),hi=hiOf(mine,bv),o=$('#board');if(!o)return;
+ document.querySelectorAll('#bTabs button').forEach(b=>{const on=b.dataset.k===bv;b.className=on?'on':'';b.setAttribute('aria-pressed',on)});netNote();
  o.innerHTML=r.length?r.slice(0,10).map((e,i)=>`<li class="${i===hi?'me':''}"><span>${i+1}</span><b>${esc(e.n)}</b><em>${fmt(e.t)}</em></li>`).join(''):'<li class="empty" style="display:block;border:0">아직 탈출한 사람이 없다. 첫 번째가 되어 보세요.</li>';
  $('#bClr').hidden=!r.length||!!DB}
+document.querySelectorAll('#bTabs button').forEach(b=>b.onclick=()=>{bv=b.dataset.k;renderBoard()});
 // 순위 지우기: 실수로 지우지 않게 두 번 눌러야 지워짐
 {const b=$('#bClr');let arm=0;b.onclick=()=>{if(!arm){arm=1;b.textContent='한 번 더 누르면 다 지워져요';setTimeout(()=>{arm=0;b.textContent='순위 지우기'},3000);return}
- LS.set(RK,'[]');arm=0;b.textContent='순위 지우기';renderBoard();if($('#rk'))$('#rk').innerHTML=rankHtml()}}
+ LS.set(RKK(bv),'[]');arm=0;b.textContent='순위 지우기';renderBoard();if($('#rk'))$('#rk').innerHTML=rankHtml()}}
 function ov(h){const o=$('#ov');o.innerHTML=h;o.classList.add('show')}
 function hideOv(){$('#ov').classList.remove('show')}
 function opts(){return`<div class="row"><button id="oCh" class="${chicken?'on':''}" aria-pressed="${chicken}">${chicken?'갑툭튀 없음':'갑툭튀 있음'}</button><label class="vol">소리<input type="range" id="oVol" min="0" max="1" step=".05" value="${vol}"></label></div>`}
@@ -614,18 +626,21 @@ function bindOpts(){$('#oCh').onclick=()=>{chicken=!chicken;LS.set('gd3-chicken'
  $('#oVol').oninput=e=>{vol=+e.target.value;LS.set('gd3-vol',vol);if(master)master.gain.value=vol}}
 function title(){ov(`<div class="card"><h2><s>화이트</s> 북일고 데이</h2><p>교실 어딘가 책상 위에 두고 온 <b style="color:var(--ink)">가방, 폰, 이어폰</b>을 챙겨서 왼쪽·가운데·오른쪽 중 아무 계단으로 내려가라. 복도에 뭔가 있다.</p>
  <div class="keys"><b>이동</b><span>WASD · 방향키</span><b>둘러보기</b><span>마우스 (화면 클릭) · ←→</span><b>달리기</b><span>Shift (발소리 남)</span><b>손전등</b><span>F (배터리 닳음 · 건전지로 충전)</span><b>숨기</b><span>C 웅크리기 · 책상 옆에서</span><b>문</b><span>다가가면 열림</span></div>
- <div class="row"><input type="text" id="oPN" maxlength="10" placeholder="이름 또는 학번 (탈출하면 순위에 올라감)" value="${esc(pname)}" style="flex:1"></div>${opts()}<div id="rk">${rankHtml()}</div><div class="row"><button class="go" id="oGo">시작</button></div><p class="small">헤드폰을 쓰면 훨씬 무서워요. 점프스케어가 있어요.</p></div>`);bindOpts();$('#oGo').onclick=start;const pn=$('#oPN');pn.oninput=()=>{pname=pn.value.trim().slice(0,10)};pn.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();start()}}}
+ <div class="row"><input type="text" id="oPN" maxlength="10" placeholder="이름 또는 학번 (탈출하면 순위에 올라감)" value="${esc(pname)}" style="flex:1"></div>${opts()}<div id="rk">${rankHtml()}</div><div class="row"><button class="go" id="oGo">시작</button><div class="seg" id="oDf" role="group" aria-label="난이도">${DKS.map(k=>`<button type="button" data-k="${k}" class="${k===diff?'on':''}" aria-pressed="${k===diff}">${DIFF[k].name}</button>`).join('')}</div></div><p class="small" id="oDd">${DIFF[diff].desc}</p><p class="small">헤드폰을 쓰면 훨씬 무서워요. 점프스케어가 있어요.</p></div>`);bindOpts();$('#oGo').onclick=start;
+ document.querySelectorAll('#oDf button').forEach(b=>b.onclick=()=>{diff=b.dataset.k;LS.set('gd3-diff',diff);bv=diff;
+  document.querySelectorAll('#oDf button').forEach(c=>{const on=c===b;c.className=on?'on':'';c.setAttribute('aria-pressed',on)});$('#oDd').textContent=DIFF[diff].desc;$('#rk').innerHTML=rankHtml();renderBoard()});
+ const pn=$('#oPN');pn.oninput=()=>{pname=pn.value.trim().slice(0,10)};pn.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();start()}}}
 let pname='';
-function saveRank(nm,t){mine={n:nm,t};const a=localRank();a.push({n:nm,t});a.sort((x,y)=>x.t-y.t);LS.set(RK,JSON.stringify(a.slice(0,10)));
- if(netRank){netRank.push({n:nm,t});netRank.sort((x,y)=>x.t-y.t);netRank=netRank.slice(0,10)}pushRank(nm,t);return hiOf(mine)}
-function start(){const pn=$('#oPN');if(pn)pname=pn.value.trim().slice(0,10);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();audioInit();if(A&&A.state==='suspended')A.resume();newGame();$('#tCr').classList.remove('on');S.running=true;hideOv();if(hum)hum.gain.value=.03;lock();say('책상 위 가방, 폰, 이어폰을 찾아라',3)}
+function saveRank(nm,t,k=diff){mine={n:nm,t,k};const a=localRank(k);a.push({n:nm,t});a.sort((x,y)=>x.t-y.t);LS.set(RKK(k),JSON.stringify(a.slice(0,10)));
+ const nr=netRank[k];if(nr){nr.push({n:nm,t});nr.sort((x,y)=>x.t-y.t);netRank[k]=nr.slice(0,10)}pushRank(nm,t,k);bv=k;return hiOf(mine)}
+function start(){const pn=$('#oPN');if(pn)pname=pn.value.trim().slice(0,10);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();audioInit();if(A&&A.state==='suspended')A.resume();newGame();S.dk=diff;bv=diff;renderBoard();$('#dfc').textContent=DIFF[diff].name;$('#tCr').classList.remove('on');S.running=true;hideOv();if(hum)hum.gain.value=.03;lock();say('책상 위 가방, 폰, 이어폰을 찾아라',3)}
 function lock(){if(matchMedia('(pointer:coarse)').matches)return;try{const r=cv.requestPointerLock&&cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function pause(){if(!S||!S.running)return;S.running=false;hush();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;
  ov(`<div class="card"><h2>일시정지</h2>${opts()}<div class="row"><button class="go" id="oRes">계속하기</button><button id="oQuit">처음으로</button></div></div>`);bindOpts();
  $('#oRes').onclick=()=>{hideOv();S.running=true;if(hum)hum.gain.value=.03;lock()};$('#oQuit').onclick=title}
 function win(){S.running=false;hush();S.over=true;if(document.pointerLockElement)document.exitPointerLock();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;
  const t=Math.round(S.t*100)/100,r=getRank(),pos=r.filter(e=>e.t<=t).length,top=pos<10;
- ov(`<div class="card"><h2 style="color:var(--exit)">탈출 성공</h2><div class="big">${fmt(t)}</div><p>${top?`<b style="color:var(--ink)">${pos+1}등</b> 기록!`:'TOP 10 밖'}</p>
+ ov(`<div class="card"><h2 style="color:var(--exit)">탈출 성공</h2><div class="big">${fmt(t)}</div><p>${DIFF[diff].name} · ${top?`<b style="color:var(--ink)">${pos+1}등</b> 기록!`:'TOP 10 밖'}</p>
  ${top&&pname?`<p class="small"><b style="color:var(--ink)">${esc(pname)}</b> 이름으로 순위에 올렸어요</p>`:''}${top&&!pname?'<div class="row"><input type="text" id="oName" maxlength="10" placeholder="이름 또는 학번" style="flex:1"><button class="go" id="oSave">등록</button></div>':''}<div id="rk">${rankHtml(top&&pname?saveRank(pname,t):-1)}</div>
  <div class="row"><button class="go" id="oGo">다시 하기</button><button id="oT">처음으로</button></div></div>`);
  $('#oGo').onclick=start;$('#oT').onclick=title;
