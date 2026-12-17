@@ -81,6 +81,8 @@ input[type=range]{accent-color:var(--red)}
 .board li em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
 .board li.me{background:linear-gradient(90deg,rgba(192,34,30,.3),transparent)}
 .board li.me b:after{content:' 방금';font-size:12px;color:#ff8a8a;font-weight:400}
+.board .note{margin:-4px 0 8px;font-size:13px;color:var(--mut)}
+.board .note:empty{display:none}
 .board .empty{color:var(--mut);font-size:15px;margin:0}
 .board button{margin-top:12px;min-height:36px;padding:4px 12px;font-size:13px;color:var(--mut)}
 .side p{margin:0 0 14px}
@@ -115,7 +117,7 @@ input[type=range]{accent-color:var(--red)}
    <p class="by">먼저 갇혔던 사람이</p>
   </div>
   <div class="side">
-   <div class="board"><h3>탈출 순위</h3><ol id="board"></ol><button id="bClr" type="button">순위 지우기</button></div>
+   <div class="board"><h3>탈출 순위</h3><p id="bNet" class="note"></p><ol id="board"></ol><button id="bClr" type="button">순위 지우기</button></div>
    <h3>지도</h3>
    <p>본관 3층 비상대피도와 실제 사진을 보고 만들었다. 북쪽 복도, 남쪽 교실 10칸(회색 철문 앞문·뒷문), 왼쪽·가운데·오른쪽 계단. 복도 교실 쪽엔 긴 책상과 신발장이 붙어 있어서 좁다.</p>
    <h3>막힌 곳</h3>
@@ -580,14 +582,28 @@ function face(t){const W=fx.width,H=fx.height,c=fctx;c.fillStyle=Math.random()<.
 
 /* ---------- 오버레이 / 랭킹 ---------- */
 const RK='gd3-rank';
-const getRank=()=>{try{const a=JSON.parse(LS.get(RK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+// 모든 기기 공통 순위: Firebase Realtime Database 주소를 넣으면 켜짐 (비워 두면 이 기기 기록만)
+const DB='';
+let netRank=null,mine=null;
+const localRank=()=>{try{const a=JSON.parse(LS.get(RK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const getRank=()=>netRank||localRank();
+const hiOf=m=>m?getRank().findIndex(e=>e.t===m.t&&e.n===m.n):-1;
+function netNote(){const o=$('#bNet');if(!o)return;o.textContent=!DB?'':netRank?'모든 기기 공통 순위':'인터넷 연결이 안 돼서 이 기기 기록만 보여요'}
+async function fetchRank(){if(!DB)return;
+ try{const r=await fetch(DB.replace(/\/$/,'')+'/scores.json?orderBy=%22t%22&limitToFirst=10',{cache:'no-store'});if(!r.ok)throw 0;
+  const o=await r.json()||{};netRank=Object.values(o).filter(e=>e&&typeof e.n==='string'&&typeof e.t==='number').sort((a,b)=>a.t-b.t).slice(0,10)}
+ catch(e){netRank=null}
+ netNote();renderBoard(hiOf(mine));if(!(S&&S.running)&&$('#rk'))$('#rk').innerHTML=rankHtml(hiOf(mine))}
+function pushRank(n,t){if(!DB)return;
+ fetch(DB.replace(/\/$/,'')+'/scores.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n,t,at:{'.sv':'timestamp'}})}).then(fetchRank,fetchRank)}
+if(DB)setInterval(()=>{if(!(S&&S.running))fetchRank()},30000);
 function rankHtml(hi){const r=getRank();if(!r.length)return'<p class="small">아직 탈출한 사람이 없다. 첫 번째가 되어 보세요.</p>';
  const row=(e,i)=>`<li class="${i===hi?'me':''}"><span>${i+1}</span><b>${esc(e.n)}</b><em>${fmt(e.t)}</em></li>`;
  return`<ol class="rank">${r.slice(0,5).map(row).join('')}${hi>=5&&r[hi]?`<li style="border:0;color:var(--mut)"><span></span><b>…</b><em></em></li>`+row(r[hi],hi):''}</ol><p class="small">탈출 순위 TOP 5 · 전체 10등까지는 아래 순위표에</p>`}
 // 페이지 아래 순위표 (10등까지)
 function renderBoard(hi){const r=getRank(),o=$('#board');if(!o)return;
  o.innerHTML=r.length?r.slice(0,10).map((e,i)=>`<li class="${i===hi?'me':''}"><span>${i+1}</span><b>${esc(e.n)}</b><em>${fmt(e.t)}</em></li>`).join(''):'<li class="empty" style="display:block;border:0">아직 탈출한 사람이 없다. 첫 번째가 되어 보세요.</li>';
- $('#bClr').hidden=!r.length}
+ $('#bClr').hidden=!r.length||!!DB}
 // 순위 지우기: 실수로 지우지 않게 두 번 눌러야 지워짐
 {const b=$('#bClr');let arm=0;b.onclick=()=>{if(!arm){arm=1;b.textContent='한 번 더 누르면 다 지워져요';setTimeout(()=>{arm=0;b.textContent='순위 지우기'},3000);return}
  LS.set(RK,'[]');arm=0;b.textContent='순위 지우기';renderBoard();if($('#rk'))$('#rk').innerHTML=rankHtml()}}
@@ -600,19 +616,20 @@ function title(){ov(`<div class="card"><h2><s>화이트</s> 북일고 데이</h2
  <div class="keys"><b>이동</b><span>WASD · 방향키</span><b>둘러보기</b><span>마우스 (화면 클릭) · ←→</span><b>달리기</b><span>Shift (발소리 남)</span><b>손전등</b><span>F (배터리 닳음 · 건전지로 충전)</span><b>숨기</b><span>C 웅크리기 · 책상 옆에서</span><b>문</b><span>다가가면 열림</span></div>
  <div class="row"><input type="text" id="oPN" maxlength="10" placeholder="이름 또는 학번 (탈출하면 순위에 올라감)" value="${esc(pname)}" style="flex:1"></div>${opts()}<div id="rk">${rankHtml()}</div><div class="row"><button class="go" id="oGo">시작</button></div><p class="small">헤드폰을 쓰면 훨씬 무서워요. 점프스케어가 있어요.</p></div>`);bindOpts();$('#oGo').onclick=start;const pn=$('#oPN');pn.oninput=()=>{pname=pn.value.trim().slice(0,10)};pn.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();start()}}}
 let pname='';
-function saveRank(nm,t){const a=getRank();a.push({n:nm,t});a.sort((x,y)=>x.t-y.t);LS.set(RK,JSON.stringify(a.slice(0,10)));return a.findIndex(e=>e.t===t&&e.n===nm)}
+function saveRank(nm,t){mine={n:nm,t};const a=localRank();a.push({n:nm,t});a.sort((x,y)=>x.t-y.t);LS.set(RK,JSON.stringify(a.slice(0,10)));
+ if(netRank){netRank.push({n:nm,t});netRank.sort((x,y)=>x.t-y.t);netRank=netRank.slice(0,10)}pushRank(nm,t);return hiOf(mine)}
 function start(){const pn=$('#oPN');if(pn)pname=pn.value.trim().slice(0,10);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();audioInit();if(A&&A.state==='suspended')A.resume();newGame();$('#tCr').classList.remove('on');S.running=true;hideOv();if(hum)hum.gain.value=.03;lock();say('책상 위 가방, 폰, 이어폰을 찾아라',3)}
 function lock(){if(matchMedia('(pointer:coarse)').matches)return;try{const r=cv.requestPointerLock&&cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function pause(){if(!S||!S.running)return;S.running=false;hush();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;
  ov(`<div class="card"><h2>일시정지</h2>${opts()}<div class="row"><button class="go" id="oRes">계속하기</button><button id="oQuit">처음으로</button></div></div>`);bindOpts();
  $('#oRes').onclick=()=>{hideOv();S.running=true;if(hum)hum.gain.value=.03;lock()};$('#oQuit').onclick=title}
 function win(){S.running=false;hush();S.over=true;if(document.pointerLockElement)document.exitPointerLock();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;
- const t=S.t,r=getRank(),pos=r.filter(e=>e.t<=t).length,top=pos<10;
+ const t=Math.round(S.t*100)/100,r=getRank(),pos=r.filter(e=>e.t<=t).length,top=pos<10;
  ov(`<div class="card"><h2 style="color:var(--exit)">탈출 성공</h2><div class="big">${fmt(t)}</div><p>${top?`<b style="color:var(--ink)">${pos+1}등</b> 기록!`:'TOP 10 밖'}</p>
  ${top&&pname?`<p class="small"><b style="color:var(--ink)">${esc(pname)}</b> 이름으로 순위에 올렸어요</p>`:''}${top&&!pname?'<div class="row"><input type="text" id="oName" maxlength="10" placeholder="이름 또는 학번" style="flex:1"><button class="go" id="oSave">등록</button></div>':''}<div id="rk">${rankHtml(top&&pname?saveRank(pname,t):-1)}</div>
  <div class="row"><button class="go" id="oGo">다시 하기</button><button id="oT">처음으로</button></div></div>`);
  $('#oGo').onclick=start;$('#oT').onclick=title;
- if(top&&pname)renderBoard(getRank().findIndex(e=>e.t===t&&e.n===pname));
+ if(top&&pname)renderBoard(hiOf(mine));
  if(top&&!pname){const n=$('#oName'),sv=()=>{const nm=(n.value.trim()||'익명').slice(0,10);n.parentNode.remove();const hi=saveRank(nm,t);$('#rk').innerHTML=rankHtml(hi);renderBoard(hi)};
   $('#oSave').onclick=sv;n.onkeydown=e=>{if(e.key==='Enter')sv()};setTimeout(()=>n.focus(),50)}}
 function caught(){S.running=false;hush();S.over=true;if(document.pointerLockElement)document.exitPointerLock();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;
@@ -644,7 +661,7 @@ $('#fs').onclick=()=>{const st=$('#stage');try{const p=document.fullscreenElemen
 /* ---------- 루프 ---------- */
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(S&&S.running){try{update(dt);if(S.running)render()}catch(e){console.error(e)}}}
-newGame();render();title();renderBoard();requestAnimationFrame(loop);
+newGame();render();title();renderBoard();fetchRank();requestAnimationFrame(loop);
 }
 </script>
 <script>
