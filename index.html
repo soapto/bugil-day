@@ -70,6 +70,7 @@ input[type=range]{accent-color:var(--red)}
 .touch button{width:72px;height:72px;border-radius:50%;background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.3);font-weight:700;font-size:14px;padding:0}
 .touch button.on{background:var(--ink);color:#111}
 @media (pointer:coarse){.touch{display:flex}#crossV{left:12%}.touch:has(#tCx:not([hidden])){gap:6px}.touch:has(#tCx:not([hidden])) button{width:60px;height:60px;font-size:13px}}
+.note .src{margin-top:6px;font-size:.92em}.note a{color:var(--pen);text-decoration:underline;text-underline-offset:3px}.note a:hover{color:var(--red)}
 .notes{display:flex;flex-wrap:wrap;gap:28px 40px;align-items:flex-start;margin:34px 0 56px}
 .note{flex:1 1 420px;max-width:640px;background:var(--paper);color:var(--pen);padding:22px 26px 26px 52px;font:24px/34px 'Nanum Pen Script',cursive;transform:rotate(-.8deg);box-shadow:0 18px 30px -18px #000;
  background-image:linear-gradient(90deg,transparent 38px,rgba(192,34,30,.45) 38px,rgba(192,34,30,.45) 40px,transparent 40px),repeating-linear-gradient(transparent 0 33px,rgba(29,42,82,.18) 33px 34px);background-position:0 0,0 22px;position:relative}
@@ -128,6 +129,7 @@ input[type=range]{accent-color:var(--red)}
    <p>어려움이면 교실 책상 어딘가에 금색 십자가 하나 있음. 주워서 E 누르면 10초 동안 걔가 못 움직이고 너도 못 봄. 한 번 쓰면 30초는 못 씀.</p>
    <p>들어가기 전에 이름 적고 가라. 살아서 나가면 순위에 남는다. 난이도마다 따로.</p>
    <p class="by">먼저 갇혔던 사람이</p>
+   <p class="src">게임 정보: <a href="https://github.com/soapto/bugil-day" target="_blank" rel="noopener">github.com/soapto/bugil-day</a></p>
   </div>
   <div class="side">
    <div class="board"><h3>탈출 순위</h3><div class="seg" id="bTabs" role="group" aria-label="난이도별 순위"><button type="button" data-k="easy">쉬움</button><button type="button" data-k="normal">보통</button><button type="button" data-k="hard">어려움</button></div><p id="bNet" class="bnote"></p><ol id="board"></ol><button id="bClr" type="button">순위 지우기</button></div>
