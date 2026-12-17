@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>북일고 데이</title>
-<meta name="claude:search" content="밤의 학교 3층 복도를 손전등 하나로 돌아다니며 교실에 두고 온 가방, 폰, 이어폰을 챙겨 계단으로 탈출하는 1인칭 3D 공포 게임. 귀신에게 잡히면 점프스케어가 나오고, 책상 뒤에 숨거나 건전지를 주워 손전등을 켤 수 있다. 낡은 사진 같은 제목 글씨와 손글씨 쪽지로 꾸민 어두운 화면, 축제 부스용 이름 랭킹과 점프스케어를 끄는 갑툭튀 없음 설정이 있다.">
+<meta name="claude:search" content="밤의 학교 3층 복도를 손전등 하나로 돌아다니며 교실에 두고 온 가방, 폰, 이어폰을 챙겨 계단으로 탈출하는 1인칭 3D 공포 게임. 귀신에게 잡히면 점프스케어가 나오고, 책상 뒤에 숨거나 건전지를 주워 손전등을 켤 수 있다. 낡은 사진 같은 제목 글씨와 손글씨 쪽지로 꾸민 어두운 화면, 축제 부스용 탈출 순위표(10등까지)와 점프스케어를 끄는 갑툭튀 없음 설정이 있다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+And+White+Picture&family=Gothic+A1:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
@@ -70,6 +70,19 @@ input[type=range]{accent-color:var(--red)}
 .note .by{text-align:right;margin-top:8px;opacity:.75}
 .side{flex:1 1 260px;max-width:400px;color:var(--mut);font-size:15px}
 .side h3{margin:0 0 6px;color:var(--ink);font-size:16px}
+.board{margin:0 0 30px}
+.board h3{font:400 30px/1 'Black And White Picture','Gothic A1',sans-serif;margin:0 0 10px;color:var(--ink)}
+.board ol{list-style:none;margin:0;padding:0}
+.board li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid #26241f;color:var(--ink)}
+.board li span{font:400 26px/1 'Black And White Picture','Gothic A1',sans-serif;color:var(--mut)}
+.board li:nth-child(-n+3) span{color:var(--ink)}
+.board li:first-child span{color:var(--red)}
+.board li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board li em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
+.board li.me{background:linear-gradient(90deg,rgba(192,34,30,.3),transparent)}
+.board li.me b:after{content:' 방금';font-size:12px;color:#ff8a8a;font-weight:400}
+.board .empty{color:var(--mut);font-size:15px;margin:0}
+.board button{margin-top:12px;min-height:36px;padding:4px 12px;font-size:13px;color:var(--mut)}
 .side p{margin:0 0 14px}
 .shake{animation:sh .08s infinite}
 @keyframes sh{0%{transform:translate(4px,-3px)}50%{transform:translate(-5px,4px)}100%{transform:translate(3px,5px)}}
@@ -102,6 +115,7 @@ input[type=range]{accent-color:var(--red)}
    <p class="by">먼저 갇혔던 사람이</p>
   </div>
   <div class="side">
+   <div class="board"><h3>탈출 순위</h3><ol id="board"></ol><button id="bClr" type="button">순위 지우기</button></div>
    <h3>지도</h3>
    <p>본관 3층 비상대피도와 실제 사진을 보고 만들었다. 북쪽 복도, 남쪽 교실 10칸(회색 철문 앞문·뒷문), 왼쪽·가운데·오른쪽 계단. 복도 교실 쪽엔 긴 책상과 신발장이 붙어 있어서 좁다.</p>
    <h3>막힌 곳</h3>
@@ -568,7 +582,15 @@ function face(t){const W=fx.width,H=fx.height,c=fctx;c.fillStyle=Math.random()<.
 const RK='gd3-rank';
 const getRank=()=>{try{const a=JSON.parse(LS.get(RK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 function rankHtml(hi){const r=getRank();if(!r.length)return'<p class="small">아직 탈출한 사람이 없다. 첫 번째가 되어 보세요.</p>';
- return`<ol class="rank">${r.slice(0,5).map((e,i)=>`<li class="${i===hi?'me':''}"><span>${i+1}</span><b>${esc(e.n)}</b><em>${fmt(e.t)}</em></li>`).join('')}</ol><p class="small">탈출 기록 TOP 5</p>`}
+ const row=(e,i)=>`<li class="${i===hi?'me':''}"><span>${i+1}</span><b>${esc(e.n)}</b><em>${fmt(e.t)}</em></li>`;
+ return`<ol class="rank">${r.slice(0,5).map(row).join('')}${hi>=5&&r[hi]?`<li style="border:0;color:var(--mut)"><span></span><b>…</b><em></em></li>`+row(r[hi],hi):''}</ol><p class="small">탈출 순위 TOP 5 · 전체 10등까지는 아래 순위표에</p>`}
+// 페이지 아래 순위표 (10등까지)
+function renderBoard(hi){const r=getRank(),o=$('#board');if(!o)return;
+ o.innerHTML=r.length?r.slice(0,10).map((e,i)=>`<li class="${i===hi?'me':''}"><span>${i+1}</span><b>${esc(e.n)}</b><em>${fmt(e.t)}</em></li>`).join(''):'<li class="empty" style="display:block;border:0">아직 탈출한 사람이 없다. 첫 번째가 되어 보세요.</li>';
+ $('#bClr').hidden=!r.length}
+// 순위 지우기: 실수로 지우지 않게 두 번 눌러야 지워짐
+{const b=$('#bClr');let arm=0;b.onclick=()=>{if(!arm){arm=1;b.textContent='한 번 더 누르면 다 지워져요';setTimeout(()=>{arm=0;b.textContent='순위 지우기'},3000);return}
+ LS.set(RK,'[]');arm=0;b.textContent='순위 지우기';renderBoard();if($('#rk'))$('#rk').innerHTML=rankHtml()}}
 function ov(h){const o=$('#ov');o.innerHTML=h;o.classList.add('show')}
 function hideOv(){$('#ov').classList.remove('show')}
 function opts(){return`<div class="row"><button id="oCh" class="${chicken?'on':''}" aria-pressed="${chicken}">${chicken?'갑툭튀 없음':'갑툭튀 있음'}</button><label class="vol">소리<input type="range" id="oVol" min="0" max="1" step=".05" value="${vol}"></label></div>`}
@@ -588,7 +610,7 @@ function win(){S.running=false;hush();S.over=true;if(document.pointerLockElement
  ${top?'<div class="row"><input type="text" id="oName" maxlength="10" placeholder="이름 또는 학번" style="flex:1"><button class="go" id="oSave">등록</button></div>':''}<div id="rk">${rankHtml()}</div>
  <div class="row"><button class="go" id="oGo">다시 하기</button><button id="oT">처음으로</button></div></div>`);
  $('#oGo').onclick=start;$('#oT').onclick=title;
- if(top){const n=$('#oName'),sv=()=>{const nm=(n.value.trim()||'익명').slice(0,10),a=getRank();a.push({n:nm,t});a.sort((x,y)=>x.t-y.t);LS.set(RK,JSON.stringify(a.slice(0,10)));n.parentNode.remove();$('#rk').innerHTML=rankHtml(a.findIndex(e=>e.t===t&&e.n===nm))};
+ if(top){const n=$('#oName'),sv=()=>{const nm=(n.value.trim()||'익명').slice(0,10),a=getRank();a.push({n:nm,t});a.sort((x,y)=>x.t-y.t);LS.set(RK,JSON.stringify(a.slice(0,10)));n.parentNode.remove();const hi=a.findIndex(e=>e.t===t&&e.n===nm);$('#rk').innerHTML=rankHtml(hi);renderBoard(hi)};
   $('#oSave').onclick=sv;n.onkeydown=e=>{if(e.key==='Enter')sv()};setTimeout(()=>n.focus(),50)}}
 function caught(){S.running=false;hush();S.over=true;if(document.pointerLockElement)document.exitPointerLock();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;
  const end=()=>{fctx.clearRect(0,0,fx.width,fx.height);$('#stage').classList.remove('shake');
@@ -619,7 +641,7 @@ $('#fs').onclick=()=>{const st=$('#stage');try{const p=document.fullscreenElemen
 /* ---------- 루프 ---------- */
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S&&S.running){update(dt);if(S.running)render()}requestAnimationFrame(loop)}
-newGame();render();title();requestAnimationFrame(loop);
+newGame();render();title();renderBoard();requestAnimationFrame(loop);
 }
 </script>
 <script>
