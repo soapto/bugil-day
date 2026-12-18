@@ -139,6 +139,7 @@ input[type=range]{accent-color:var(--red)}
    <p>F는 손전등. 켜면 멀리 보이는데 걔도 너 멀리서 봄. 배터리 금방 닳고 다시 안 참. 어려울수록 더 빨리 닳음. 책상 위에 건전지 3개 있었음.</p>
    <p>C 누르면 웅크림. 책상 옆에 붙어서 책상으로 가리면 그냥 지나감. 불 끄면 더 잘 숨음. 근데 눈앞에서 쫓길 땐 소용없다.</p>
    <p>안내방송 나오면 그동안은 걔가 발소리 못 들음. 그때 뛰어.</p>
+   <p>바로 뒤에서 숨소리 나면 절대 뒤돌아보지 마. 그냥 앞으로 걸어.</p>
    <p>폰 챙기면 문자 옴. 울리면 걔가 옴. 문자 잘 봐라. 진짜로.</p>
    <p>어려움이면 교실 책상 어딘가에 금색 십자가 하나 있음. 주워서 E 누르면 10초 동안 걔가 못 움직이고 너도 못 봄. 한 번 쓰면 30초는 못 씀.</p>
    <p>들어가기 전에 이름 적고 가라. 살아서 나가면 순위에 남는다. 난이도마다 따로.</p>
@@ -392,7 +393,7 @@ function newGame(){
  const cri=order[6+(Math.random()*(order.length-6)|0)],cd=DESKS[cri][Math.random()*DESKS[cri].length|0],cross={x:cd.x+.2,y:cd.y,t:T.crossI,w:.24,h:.32,lift:.74,bias:.06,got:false};
  for(const d of DOORS){d.o=0;d.tg=0;d.idle=0}
  S={cross,hasCross:false,px:s0+1.95,py:11.3,pz:0,autoP:0,zoom:1,pa:0,pitch:0,items,bats,stare:0,app:null,ghost:{x:s0<45?92:7,y:4.25,t:GF[0],frame:0,ft:0,pause:0,fz:0,w:.95,h:1.9,path:[],state:'wander',lost:0,rp:0,ghost:true},
-  t:0,stam:1,flash:true,bat:1,crossT:0,crossCd:0,paT:50+Math.random()*30,paOn:0,amT:8+Math.random()*12,ring:-1,ringN:0,crouch:false,cr:0,hidden:false,flick:0,got:0,run:false,mov:false,stepT:0,beatT:0,ev:10+Math.random()*8,far:0,over:false,running:false,msg:'',msgT:0,shake:0,gd:99};
+  t:0,stam:1,flash:true,bat:1,crossT:0,crossCd:0,bhT:60+Math.random()*40,paT:50+Math.random()*30,paOn:0,amT:8+Math.random()*12,ring:-1,ringN:0,crouch:false,cr:0,hidden:false,flick:0,got:0,run:false,mov:false,stepT:0,beatT:0,ev:10+Math.random()*8,far:0,over:false,running:false,msg:'',msgT:0,shake:0,gd:99};
  for(let k=0;k<3;k++)$('#i'+k).className='chip no';
 }
 function say(m,t){S.msg=m;S.msgT=t||2.2}
@@ -412,11 +413,12 @@ function blocked(x0,y0,x1,y1){for(const b of BOXES){let t0=0,t1=1;const dx=x1-x0
  if(ok)return true}return false}
 
 /* ---------- 이동 / 충돌 / 길찾기 ---------- */
-function free(x,y){for(const ox of[-PR,0,PR])for(const oy of[-PR,0,PR]){const cx=Math.floor((x+ox)*G),cy=Math.floor((y+oy)*G),m=at(cx,cy);if(m>=10)continue;if(m===C_DOOR&&DOORS[DI[cy*MW+cx]].o>.8)continue;return false}
+function free(x,y,noDoor){for(const ox of[-PR,0,PR])for(const oy of[-PR,0,PR]){const cx=Math.floor((x+ox)*G),cy=Math.floor((y+oy)*G),m=at(cx,cy);if(m>=10)continue;if(m===C_DOOR&&(noDoor||DOORS[DI[cy*MW+cx]].o>.8))continue;return false}
  for(const b of BOXES)if(x+PR>b[0]&&x-PR<b[1]&&y+PR>b[2]&&y-PR<b[3])return false;
- for(const d of DOORS)if(d.o>.8){const hx=d.back?d.a+1:d.a;if(x+PR>hx-.05&&x-PR<hx+.05&&y+PR>6.2&&y-PR<7.15)return false}
+ if(!noDoor)for(const d of DOORS)if(d.o>.8){const hx=d.back?d.a+1:d.a;if(x+PR>hx-.05&&x-PR<hx+.05&&y+PR>6.2&&y-PR<7.15)return false}
  return true}
-function move(dx,dy){if(DEV&&dev.noclip){S.px=clamp(S.px+dx,.3,MW/G-.3);S.py=clamp(S.py+dy,.3,MH/G-.3);return}if(free(S.px+dx,S.py))S.px+=dx;if(free(S.px,S.py+dy))S.py+=dy}
+function move(dx,dy){if(DEV&&dev.noclip){S.px=clamp(S.px+dx,.3,MW/G-.3);S.py=clamp(S.py+dy,.3,MH/G-.3);return}// 문이 열리면서 문짝이 몸에 겹치면 예전엔 꼼짝 못 했음: 그럴 땐 문은 빼고 벽·가구만 막음
+ const nd=!free(S.px,S.py);if(free(S.px+dx,S.py,nd))S.px+=dx;if(free(S.px,S.py+dy,nd))S.py+=dy}
 function los(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/.1);for(let i=1;i<n;i++){const x=Math.floor((x0+(x1-x0)*i/n)*G),y=Math.floor((y0+(y1-y0)*i/n)*G),m=at(x,y);if(m>=10)continue;if(m===C_DOOR&&DOORS[DI[y*MW+x]].o>.5)continue;return false}return true}
 const PREV=new Int32Array(N),QB=new Int32Array(N);
 const gwalk=n=>{const m=M[n];return(m>=10&&!F[n])||m===C_DOOR};
@@ -461,9 +463,16 @@ function update(dt){
   d.o=d.tg?Math.min(1,d.o+dt*2.2):Math.max(0,d.o-dt*1.6)}
  // 귀신
  const d=Math.hypot(g.x-s.px,g.y-s.py);
+ // 뒤에 서 있기: 가끔(보통 1~2분마다) 귀신이 플레이어 바로 뒤 1.1m에 소리 없이 나타남.
+ // 그때 뒤를 돌아보면(정면 45° 안에 들어오면) 잡힘. 돌아보지 않고 3.5m 넘게 걸어가거나 7초 버티면 사라짐
+ if(g.state==='behind'){g.bh-=dt;const ex=g.x-s.px,ey=g.y-s.py,look=(ex*Math.cos(s.pa)+ey*Math.sin(s.pa))/(d||1);
+  if(!holy&&look>.7&&d<3.5&&los(s.px,s.py,g.x,g.y)&&!(DEV&&dev.god)){caught();return}
+  if(holy||g.bh<=0||d>3.5){const c=WP.filter(w=>{const e=Math.hypot(w[0]-s.px,w[1]-s.py);return e>12&&e<24&&!los(w[0],w[1],s.px,s.py)}),w=(c.length?c:WP)[Math.random()*(c.length||WP.length)|0];g.x=w[0];g.y=w[1];g.path=[];g.state='wander';g.pause=0}}
+ else if(!holy&&!ghostOff&&g.state!=='chase'&&!s.hidden&&d>8){s.bhT-=dt;if(s.bhT<=0){s.bhT=5;const bx=s.px-Math.cos(s.pa)*1.1,by=s.py-Math.sin(s.pa)*1.1;
+  if(free(bx,by)&&hAt(bx,by)===0&&hAt(s.px,s.py)===0&&los(s.px,s.py,bx,by)){s.bhT=(70+Math.random()*60)*(df.stalk||1);g.x=bx;g.y=by;g.path=[];g.state='behind';g.bh=7;g.pause=0;g.frame=3;say('...바로 뒤에서 숨소리가 들린다',3)}}}
  // 숨기: 웅크린 채 가구 옆에 있고, 가구가 귀신 시선을 가리거나(또는 손전등을 끈 채 1.3m 넘게 떨어져 있으면) 안 보임. 바로 앞에서 쫓기는 중이면 소용없음
  s.hidden=s.cr>.7&&nearCover(s.px,s.py)&&(blocked(g.x,g.y,s.px,s.py)||(!s.flash&&d>1.3))&&!(g.state==='chase'&&g.lost<.5&&d<4);
- const see=!holy&&!s.hidden&&(d<(s.flash&&!s.flick?18:8)*df.see)&&los(g.x,g.y,s.px,s.py),hear=holy||s.paOn>0?false:d<(s.run?10:s.mov&&!s.crouch?1.6:0)*df.hear;
+ const see=g.state!=='behind'&&!holy&&!s.hidden&&(d<(s.flash&&!s.flick?18:8)*df.see)&&los(g.x,g.y,s.px,s.py),hear=holy||s.paOn>0||g.state==='behind'?false:d<(s.run?10:s.mov&&!s.crouch?1.6:0)*df.hear;
  if(see||hear){if(g.state!=='chase'){g.rp=0;sfx.sting(1);g.pause=0;g.rush=1.6}g.state='chase';g.lx=s.px;g.ly=s.py;g.lost=0}
  g.ft-=dt;if(g.ft<=0){if(g.state==='chase'){g.frame=Math.random()*4|0;g.ft=.05+Math.random()*.1}else{g.frame=Math.random()<.8?(g.frame===0?1:0):Math.random()<.5?2:3;g.ft=.3+Math.random()*1.3}}
  if(g.state!=='chase'){if(g.pause>0)g.pause-=dt;else if(Math.random()<dt*.15){g.pause=1+Math.random()*2.5;g.frame=3;g.ft=g.pause}}
@@ -480,7 +489,7 @@ function update(dt){
  if(d<12){s.beatT-=dt;if(s.beatT<=0){s.beatT=.3+d*.06;sfx.beat()}}
  if(whG){whG.gain.value=d<9?clamp((9-d)/9,0,1)*.16:0;if(Math.random()<dt*4)whF.frequency.value=700+Math.random()*2200;if(whPan)whPan.pan.value=clamp(panOf(g.x,g.y),-1,1)}
  if(s.app){s.app.life-=dt;const ad=Math.hypot(s.app.x-s.px,s.app.y-s.py);if(s.app.life<=0||(ad<5&&s.app.life<2))s.app=null}
- if(breathG)breathG.gain.value=g.state==='chase'?clamp((12-d)/12,0,1)*.22*(.6+.4*Math.sin(s.t*5)):0;
+ if(breathG)breathG.gain.value=g.state==='behind'?.3*(.6+.4*Math.sin(s.t*3)):g.state==='chase'?clamp((12-d)/12,0,1)*.22*(.6+.4*Math.sin(s.t*5)):0;
  s.ev-=dt;if(s.ev<=0){s.ev=13+Math.random()*12;const k=Math.random();
   if(k<.3){sfx.slam(Math.random()*2-1);s.shake=.25}else if(k<.5){s.flick=.7;sfx.buzz()}else if(k<.65)sfx.steps(Math.random()*2-1);
   else if(d>12){// 헛것: 앞쪽 멀리 잠깐 서 있다가 사라짐
@@ -493,7 +502,7 @@ function update(dt){
  if(s.paOn>0)s.paOn-=dt;
  // 폰: 챙긴 뒤 가끔 울림. 울리면 14m 안의 귀신이 듣고 옴 (숨어 있어도 위치가 들킴)
  if(s.ring>0){s.ring-=dt;if(s.ring<=0){const n=Math.min(s.ringN,PHONE.length-1);s.ringN++;s.ring=(35+Math.random()*25)*df.ring;if(!playS('notif',.9))sfx.txt();try{navigator.vibrate&&navigator.vibrate([300,120,300,120,300])}catch(e){}
-  say('[폰] '+PHONE[n],4.5);if(d<14&&!holy){if(g.state!=='chase'){g.rp=0;sfx.sting(.7);g.pause=0;g.rush=1.6}g.state='chase';g.lx=s.px;g.ly=s.py;g.lost=0}
+  say('[폰] '+PHONE[n],4.5);if(d<14&&!holy&&g.state!=='behind'){if(g.state!=='chase'){g.rp=0;sfx.sting(.7);g.pause=0;g.rush=1.6}g.state='chase';g.lx=s.px;g.ly=s.py;g.lost=0}
   if(n===PHONE.length-1){const bx=s.px-Math.cos(s.pa)*2.2,by=s.py-Math.sin(s.pa)*2.2;if(free(bx,by)&&los(bx,by,s.px,s.py))s.app={x:bx,y:by,t:GF[3],w:.95,h:1.9,life:2.5,app:true,fz:hAt(bx,by)}}}}
  if(s.flick)s.flick=Math.max(0,s.flick-dt);if(s.shake)s.shake=Math.max(0,s.shake-dt);if(s.msgT)s.msgT=Math.max(0,s.msgT-dt);
  s.gd=d;s.t+=dt;
@@ -647,9 +656,9 @@ function face(t){const W=fx.width,H=fx.height,c=fctx;c.fillStyle=Math.random()<.
 /* ---------- 오버레이 / 랭킹 ---------- */
 const RK='gd3-rank';
 // 난이도: sp 귀신 속도, see 귀신 시야, hear 귀신 청각, bat 손전등 배터리(초), give 쫓다가 포기하는 시간(초), ring 폰 울리는 간격 배수
-const DIFF={easy:{name:'쉬움',desc:'귀신이 느리고 눈이 나쁨 · 배터리 150초 · 폰이 덜 울림',sp:.8,see:.7,hear:.7,bat:150,give:6,ring:1.4},
- normal:{name:'보통',desc:'기본 · 배터리 100초',sp:1,see:1,hear:1,bat:100,give:10,ring:1},
- hard:{name:'어려움',desc:'귀신이 빠르고 멀리 봄 · 배터리 70초 · 폰이 자주 울림 · 교실 어딘가에 십자가 1개',cross:true,sp:1.15,see:1.3,hear:1.3,bat:70,give:14,ring:.7}};
+const DIFF={easy:{name:'쉬움',desc:'귀신이 느리고 눈이 나쁨 · 배터리 150초 · 폰이 덜 울림',sp:.8,see:.7,hear:.7,bat:150,give:6,ring:1.4,stalk:1.5},
+ normal:{name:'보통',desc:'기본 · 배터리 100초',sp:1,see:1,hear:1,bat:100,give:10,ring:1,stalk:1},
+ hard:{name:'어려움',desc:'귀신이 빠르고 멀리 봄 · 배터리 70초 · 폰이 자주 울림 · 교실 어딘가에 십자가 1개',cross:true,sp:1.15,see:1.3,hear:1.3,bat:70,give:14,ring:.7,stalk:.7}};
 const DKS=['easy','normal','hard'];
 let diff=LS.get('gd3-diff');if(!DIFF[diff])diff='normal';
 // 모든 기기 공통 순위: Firebase Realtime Database 주소를 넣으면 켜짐 (비워 두면 이 기기 기록만)
@@ -740,7 +749,7 @@ if(DEV){
  document.body.classList.add('dev');document.title='북일고 데이 · 개발자 테스트';
  const box=document.createElement('section');box.id='devp';
  const TOG=[['light','불 켜기','Digit1'],['noGhost','귀신 끄기','Digit2'],['god','무적 (안 잡힘)','Digit3'],['infBat','배터리 무한','Digit4'],['noclip','벽 통과','Digit5']];
- const ACT=[['pa','안내방송','Digit6'],['ring','폰 울리기','Digit7'],['ev','무서운 이벤트','Digit8'],['chase','귀신이 쫓아오게','Digit9'],['behind','귀신을 내 뒤로','Digit0'],['caught','잡히는 화면',''],['win','탈출 화면','']];
+ const ACT=[['pa','안내방송','Digit6'],['ring','폰 울리기','Digit7'],['ev','무서운 이벤트','Digit8'],['chase','귀신이 쫓아오게','Digit9'],['behind','귀신을 내 뒤로','Digit0'],['stalk','뒤에 서 있기',''],['caught','잡히는 화면',''],['win','탈출 화면','']];
  const GIVE=[['items','물건 3개 다 챙기기'],['cross','십자가 주기 (어려움)'],['bat','배터리 100%'],['reset','새 게임']];
  const TP=[...ROOMS.map((x,i)=>['room'+i,'교실 '+(i+1)+' (왼쪽부터)']),['h0','왼쪽 계단'],['h1','가운데 계단'],['h2','오른쪽 계단'],['it0','가방'],['it1','폰'],['it2','이어폰'],['cr','십자가'],['gh','귀신 앞']];
  const key=k=>k?`<kbd>${k.replace('Digit','')}</kbd>`:'';
@@ -769,6 +778,7 @@ if(DEV){
   else if(k==='chase'||k==='behind'){if(dev.noGhost)toggle('noGhost');
    if(k==='behind'){const p=nearFree(S.px-Math.cos(S.pa)*3,S.py-Math.sin(S.pa)*3);if(p){g.x=p[0];g.y=p[1]}}
    g.state='chase';g.lx=S.px;g.ly=S.py;g.lost=0;g.rp=0;g.rush=1.6;g.pause=0;sfx.sting(1)}
+  else if(k==='stalk'){if(dev.noGhost)toggle('noGhost');const p=nearFree(S.px+20,S.py)||[S.px,S.py];if(Math.hypot(g.x-S.px,g.y-S.py)<9){g.x=p[0];g.y=p[1]}g.state='wander';g.path=[];S.hidden=false;S.bhT=.01;say2('귀신이 뒤에 선다 · 돌아보면 잡힘')}
   else if(k==='caught'){S.running=true;caught()}else if(k==='win'){S.running=true;win()}}
  function give(k){if(k==='reset'){start();return}ensure();
   if(k==='items'){S.items.forEach(it=>{if(!it.got){it.got=true;S.got++;$('#i'+it.k).className='chip got';if(it.k===1)S.ring=(25+Math.random()*15)*(DIFF[S.dk]||DIFF.normal).ring}});say2('물건 3개 챙김. 계단으로 가면 탈출')}
@@ -804,9 +814,9 @@ if(DEV){
   const room=s.py>6.25?ROOMS.findIndex(x=>s.px>=x&&s.px<x+9):-1,d=Math.hypot(g.x-s.px,g.y-s.py);
   $('#dvInfo').textContent=`FPS ${fps.toFixed(0)} · 난이도 ${(DIFF[s.dk]||DIFF.normal).name} · 시간 ${fmt(s.t)}
 나: x ${s.px.toFixed(2)}  y ${s.py.toFixed(2)}  방향 ${((s.pa*180/Math.PI)%360+360)%360|0}°  ${room>=0?'교실 '+(room+1):s.py<3.5?'계단':'복도'}  ${s.crouch?'웅크림':'서 있음'}${s.hidden?' (숨는 중)':''}
-귀신: ${dev.noGhost?'꺼짐':g.state==='chase'?'쫓는 중':'돌아다님'}  거리 ${dev.noGhost?'-':d.toFixed(1)+'m'}  포기까지 ${g.state==='chase'?Math.max(0,(DIFF[s.dk]||DIFF.normal).give-g.lost).toFixed(1)+'초':'-'}
+귀신: ${dev.noGhost?'꺼짐':g.state==='chase'?'쫓는 중':g.state==='behind'?'뒤에 서 있음 '+g.bh.toFixed(1)+'초':'돌아다님'}  거리 ${dev.noGhost?'-':d.toFixed(1)+'m'}  포기까지 ${g.state==='chase'?Math.max(0,(DIFF[s.dk]||DIFF.normal).give-g.lost).toFixed(1)+'초':'-'}
 손전등 ${s.flash?'켬':'끔'} ${Math.round(s.bat*100)}%  체력 ${Math.round(s.stam*100)}%  물건 ${s.got}/3  십자가 ${s.hasCross?(s.crossT>0?'사용 중 '+s.crossT.toFixed(1):s.crossCd>0?'쿨타임 '+s.crossCd.toFixed(1):'준비'):'없음'}
-다음 방송 ${s.paT.toFixed(0)}초  귀신 소리 ${s.amT.toFixed(0)}초  폰 ${s.ring>0?s.ring.toFixed(0)+'초':'-'}  무서운 이벤트 ${s.ev.toFixed(0)}초`};
+다음 방송 ${s.paT.toFixed(0)}초  귀신 소리 ${s.amT.toFixed(0)}초  뒤에 서기 ${s.bhT.toFixed(0)}초  폰 ${s.ring>0?s.ring.toFixed(0)+'초':'-'}  무서운 이벤트 ${s.ev.toFixed(0)}초`};
 }
 
 /* ---------- 루프 ---------- */
