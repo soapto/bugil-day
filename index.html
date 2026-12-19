@@ -444,8 +444,10 @@ function panOf(x,y){const a=Math.atan2(y-S.py,x-S.px)-S.pa;return Math.sin(a)}
 function update(dt){
  const s=S,g=s.ghost,df=DIFF[s.dk]||DIFF.normal;
  if(s.crossT>0){s.crossT-=dt;$('#crossV').className=s.crossT>2?'on':s.crossT>0?'on end':'';if(s.crossT<=0){s.crossT=0;s.crossCd=CROSS_CD;$('#tCx').classList.remove('on');say('십자가를 내렸다',1.5)}}else if(s.crossCd>0)s.crossCd=Math.max(0,s.crossCd-dt);
- {const vx=(PST[0]+PST[1])/2-s.px,vy=3.5-s.py,dd=Math.hypot(vx,vy)||1,np=dd<1.8&&(vx*Math.cos(s.pa)+vy*Math.sin(s.pa))/dd>.75;
-  if(np!==!!s.nearP){s.nearP=np;$('#tPs').hidden=!np;if(np&&!s.pHint){s.pHint=1;say(matchMedia('(pointer:coarse)').matches?'동아리 포스터다. [포스터] 버튼으로 크게 보기':'동아리 포스터다. E 키로 크게 보기',2.5)}}}
+ {const vx=(PST[0]+PST[1])/2-s.px,vy=3.5-s.py,dd=Math.hypot(vx,vy)||1,np=dd<2.5&&(vx*Math.cos(s.pa)+vy*Math.sin(s.pa))/dd>.5;
+  if(np!==!!s.nearP){s.nearP=np;$('#tPs').hidden=!np}
+  // 포스터 옆을 지나가기만 해도 (안 쳐다봐도, 뛰어가도) 6초 동안 나옴. 멀리(6m) 갔다가 다시 오면 또 나옴
+  if(dd<3.2&&!s.pIn){s.pIn=1;say('명실상부 북일고 최고의 동아리 BADA의 포스터이다. '+(matchMedia('(pointer:coarse)').matches?'[포스터] 버튼으로':'E 키로')+' 크게 봐야만 한다.',6)}else if(dd>6)s.pIn=0}
  const ghostOff=DEV&&dev.noGhost;if(ghostOff){g.x=-100;g.y=-100;g.state='wander';g.path=[];g.lost=0;g.rush=0}
  const holy=s.crossT>0||ghostOff;let f=0,r=0,turn=0;
  if(keys.has('KeyW')||keys.has('ArrowUp'))f++;if(keys.has('KeyS')||keys.has('ArrowDown'))f--;
