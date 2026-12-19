@@ -29,6 +29,10 @@ header p{margin:0 0 6px;color:var(--mut);max-width:54ch;font-size:15px}
 .stage{position:relative;background:#000;overflow:hidden;aspect-ratio:16/9;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 1px #222,0 30px 80px -30px #000}
 .stage:fullscreen{aspect-ratio:auto;display:grid;place-items:center;box-shadow:none}
 .stage:fullscreen #cv{width:min(100vw,177.78vh);height:auto}
+body.big{overflow:hidden}
+.stage.big{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;z-index:50;box-shadow:none}
+.stage.big #cv{width:100%;height:100%}
+@media (orientation:portrait){.stage.big:after{content:'폰을 가로로 돌리면 더 크게 보여요';position:absolute;left:0;right:0;top:calc(50% + 28.2vw + 14px);text-align:center;color:#8a857c;font-size:13px;pointer-events:none}}
 #cv{display:block;width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hud{position:absolute;left:14px;right:110px;top:10px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;pointer-events:none;font-size:14px;text-shadow:0 1px 3px #000,0 0 8px #000}
@@ -40,7 +44,7 @@ header p{margin:0 0 6px;color:var(--mut);max-width:54ch;font-size:15px}
 .bar{width:70px;height:3px;background:rgba(255,255,255,.18)}
 .bar b{display:block;height:100%;background:var(--ink)}
 #msg{position:absolute;left:16px;right:16px;bottom:13%;text-align:center;font-weight:700;font-size:clamp(14px,2.2vw,20px);text-shadow:0 2px 6px #000,0 0 14px #000;pointer-events:none}
-#fs{position:absolute;right:10px;top:8px;min-height:34px;padding:3px 12px;font-size:13px;background:rgba(0,0,0,.55);border-color:rgba(255,255,255,.25);z-index:3}
+#fs{position:absolute;right:10px;top:8px;min-height:34px;padding:3px 12px;font-size:13px;background:rgba(0,0,0,.55);border-color:rgba(255,255,255,.25);z-index:5}
 .ov{position:absolute;inset:0;display:none;background:radial-gradient(120% 90% at 30% 40%,rgba(10,10,10,.72),rgba(0,0,0,.94));padding:20px clamp(16px,6vw,72px);z-index:4;overflow:auto}
 .ov.show{display:flex}
 .card{max-width:520px;width:100%;margin:auto 0}
@@ -719,7 +723,7 @@ function title(){ov(`<div class="card"><h2><s>화이트</s> 북일고 데이</h2
 let pname='';
 function saveRank(nm,t,k=diff){mine={n:nm,t,k};const a=localRank(k);a.push({n:nm,t});a.sort((x,y)=>x.t-y.t);LS.set(RKK(k),JSON.stringify(a.slice(0,10)));
  const nr=netRank[k];if(nr){nr.push({n:nm,t});nr.sort((x,y)=>x.t-y.t);netRank[k]=nr.slice(0,10)}pushRank(nm,t,k);bv=k;return hiOf(mine)}
-function start(){const pn=$('#oPN');if(pn)pname=pn.value.trim().slice(0,10);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();audioInit();if(A&&A.state==='suspended')A.resume();newGame();S.dk=diff;bv=diff;renderBoard();$('#dfc').textContent=DIFF[diff].name;{const c=!!DIFF[diff].cross;$('#cx').hidden=!c;$('#tCx').hidden=true;$('#tCx').classList.remove('on');$('#crossV').className=''}$('#tCr').classList.remove('on');$('#tPs').hidden=true;S.running=true;hideOv();if(hum)hum.gain.value=.03;lock();say('책상 위 가방, 폰, 이어폰을 찾아라',3)}
+function start(){if(matchMedia('(pointer:coarse)').matches&&!stg.classList.contains('big'))setBig(true);const pn=$('#oPN');if(pn)pname=pn.value.trim().slice(0,10);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();audioInit();if(A&&A.state==='suspended')A.resume();newGame();S.dk=diff;bv=diff;renderBoard();$('#dfc').textContent=DIFF[diff].name;{const c=!!DIFF[diff].cross;$('#cx').hidden=!c;$('#tCx').hidden=true;$('#tCx').classList.remove('on');$('#crossV').className=''}$('#tCr').classList.remove('on');$('#tPs').hidden=true;S.running=true;hideOv();if(hum)hum.gain.value=.03;lock();say('책상 위 가방, 폰, 이어폰을 찾아라',3)}
 function openPoster(){if(!S||!S.running||!POSTER.src)return;S.running=false;hush();keys.clear();if(hum)hum.gain.value=0;if(breathG)breathG.gain.value=0;if(whG)whG.gain.value=0;if(tinG)tinG.gain.value=0;if(document.pointerLockElement)document.exitPointerLock();
  ov(`<div class="card pcard"><div class="pw"><img id="oPimg" src="${POSTER.src}" alt="BADA 동아리 포스터"></div><div class="row"><button class="go" id="oRes">돌아가기</button><span class="small">사진을 누르면 확대 · 축소</span></div></div>`);
  $('#oPimg').onclick=e=>e.target.classList.toggle('z');$('#oRes').onclick=()=>{hideOv();S.running=true;if(hum)hum.gain.value=.03;lock()}}
@@ -758,9 +762,17 @@ cv.addEventListener('pointerdown',e=>{if(!S||!S.running)return;if(e.pointerType=
 cv.addEventListener('pointermove',e=>{if(jm&&e.pointerId===jm.id){tj.mx=clamp((e.clientX-jm.x)/50,-1,1);tj.my=clamp((e.clientY-jm.y)/50,-1,1)}
  if(jt&&e.pointerId===jt.id){tj.turn+=(e.clientX-jt.x)*.008;tj.pitch-=(e.clientY-jt.y)*.5;jt.x=e.clientX;jt.y=e.clientY}});
 for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(jm&&e.pointerId===jm.id){jm=null;tj.mx=tj.my=0}if(jt&&e.pointerId===jt.id)jt=null});
-$('#tFl').onclick=toggleFlash;$('#tPs').onclick=openPoster;$('#tCx').onclick=useCross;$('#tCr').onclick=toggleCrouch;
+// 걷거나 둘러보는 중(다른 손가락이 화면에 닿아 있을 때)에도 눌리도록 click 대신 pointerdown
+const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();f()});
+tap('#tFl',toggleFlash);tap('#tPs',openPoster);tap('#tCx',useCross);tap('#tCr',toggleCrouch);
 const tr=$('#tRun');tr.addEventListener('pointerdown',e=>{e.preventDefault();runBtn=true;tr.classList.add('on')});for(const ev of['pointerup','pointerleave','pointercancel'])tr.addEventListener(ev,()=>{runBtn=false;tr.classList.remove('on')});
-$('#fs').onclick=()=>{const st=$('#stage');try{const p=document.fullscreenElement?document.exitFullscreen():st.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
+// 전체 화면: 브라우저가 되면 진짜 전체 화면, 안 되면(아이폰 사파리) 화면을 꽉 채우기만
+const stg=$('#stage'),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;let fsReal=false;
+function setBig(on){document.body.classList.toggle('big',on);stg.classList.toggle('big',on);$('#fs').textContent=on?'작게':'전체 화면';if(on)scrollTo(0,0);
+ try{if(on){const f=stg.requestFullscreen||stg.webkitRequestFullscreen;if(f&&!fsEl()){const p=f.call(stg);fsReal=true;if(p&&p.catch)p.catch(()=>{fsReal=false})}}
+  else if(fsEl()){fsReal=false;(document.exitFullscreen||document.webkitExitFullscreen).call(document)}}catch(e){fsReal=false}}
+for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{if(!fsEl()&&fsReal){fsReal=false;setBig(false)}});
+$('#fs').addEventListener('click',()=>setBig(!stg.classList.contains('big')));
 
 /* ---------- 개발자 테스트 (dev.html에서만 켜짐) ---------- */
 if(DEV){
